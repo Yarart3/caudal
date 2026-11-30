@@ -3,7 +3,7 @@
 **Tus finanzas personales y familiares en un solo panel: patrimonio, movimientos e inversiones.**
 Funciona en tu propio ordenador, con usuario y contraseña, sin publicar nada en internet y con copias de seguridad cifradas automáticas.
 
-> 🚧 **Estado: Fase 3 terminada; Fase R en curso** (uso real en el Mac y en el PC, sincronizados por Google Drive: la sincronización y los backups reales ya funcionan; falta cargar los datos reales). Además de importar y categorizar los extractos de imagin y Wise, presupuestos, avisos, recurrentes y copias cifradas, Caudal lleva tus **inversiones** (operaciones a mano o con plantilla, **precios automáticos**, FIFO, plusvalías, TIR, rentabilidad por año, peor caída y comparativa con un indexado) y la pestaña **Patrimonio** suma liquidez + inversiones. Ya están los extras de la Fase 5 que no dependen de los padres: notas y etiquetas, deshacer importación, exportar a Excel e imprimir, tema oscuro y «solo largo plazo». Después: Fase 4 (los padres).
+> 🚧 **Estado: Fase 3 terminada; Fase R en curso** (uso real en el Mac y en el PC, sincronizados por Google Drive: la sincronización y los backups reales ya funcionan; falta cargar los datos reales). Además de importar y categorizar los extractos de imagin y Wise, presupuestos, avisos, recurrentes y copias cifradas, Caudal lleva tus **inversiones** (operaciones a mano o con plantilla, **precios automáticos**, FIFO, plusvalías, TIR, rentabilidad por año, peor caída y comparativa con un indexado) y la pestaña **Patrimonio** suma liquidez + inversiones. La Fase 5 está terminada: notas y etiquetas, deshacer importación, exportar a Excel e imprimir, tema oscuro, «solo largo plazo», **sugerencias de categoría** que aprenden de lo que ya has categorizado, **previsión del gasto** del mes siguiente y **ganancias realizadas por año**. La Fase 4 (los padres) está en pausa hasta terminar la R.
 
 ![Pestaña Patrimonio (maqueta con datos inventados)](docs/capturas/01_patrimonio.png)
 
@@ -358,8 +358,8 @@ caudal/
 | 2 | Presupuestos, avisos, recurrentes, objetivos | ✅ |
 | 3 | Patrimonio e inversiones (alta manual, precios, FIFO, TIR) | ✅ |
 | R | Puesta en marcha: uso real en el Mac y en el PC, sincronizados por Google Drive | ⏳ |
-| 4 | Los padres: CaixaBank, Sabadell, asistente genérico, gestión de usuarios | ⬜ |
-| 5 | Extras: notas, etiquetas, deshacer importación, exportar, tema oscuro, largo plazo (adelantados); previsión, IA local… (después de la 4) | ⏳ |
+| 4 | Los padres: CaixaBank, Sabadell, asistente genérico, gestión de usuarios (hecha la gestión de usuarios; en pausa) | ⏳ |
+| 5 | Extras: notas, etiquetas, deshacer importación, exportar, tema oscuro, largo plazo, sugerencias de categoría, previsión del gasto, ganancias por año (multidivisa, aplazada) | ✅ |
 | 6 | Migración a Mac | ⬜ |
 | 7 | (Opcional) Versión demo para el CV | ⬜ |
 
@@ -369,7 +369,7 @@ caudal/
 
 - [`docs/DISENO.md`](docs/DISENO.md): **fuente de verdad**. Decisiones, cuentas y formatos de los bancos, modelo de datos, lógica, backups, seguridad y roadmap.
 - [`CLAUDE.md`](CLAUDE.md): cómo debe trabajar Claude cada fase, de la 0 al final.
-- [`docs/fases/`](docs/fases/): resumen de cada fase terminada, con los comandos y apuntes para aprender ([Fase 0](docs/fases/FASE_0.md), [Fase 1a](docs/fases/FASE_1a.md), [Fase 1b](docs/fases/FASE_1b.md), [Fase 1c](docs/fases/FASE_1c.md), [Fase 1d](docs/fases/FASE_1d.md), [Fase 2](docs/fases/FASE_2.md), [Fase 3](docs/fases/FASE_3.md), [Fase R](docs/fases/FASE_R.md), en curso; [Fase 5](docs/fases/FASE_5.md), parte adelantada).
+- [`docs/fases/`](docs/fases/): resumen de cada fase terminada, con los comandos y apuntes para aprender ([Fase 0](docs/fases/FASE_0.md), [Fase 1a](docs/fases/FASE_1a.md), [Fase 1b](docs/fases/FASE_1b.md), [Fase 1c](docs/fases/FASE_1c.md), [Fase 1d](docs/fases/FASE_1d.md), [Fase 2](docs/fases/FASE_2.md), [Fase 3](docs/fases/FASE_3.md), [Fase R](docs/fases/FASE_R.md), en curso; [Fase 5](docs/fases/FASE_5.md)).
 - [`INSTRUCCIONES_PROYECTO_CLAUDE.md`](INSTRUCCIONES_PROYECTO_CLAUDE.md): cómo montar el proyecto en Claude.
 - [`maqueta/caudal-maqueta.html`](maqueta/caudal-maqueta.html): diseño de referencia (se abre con doble clic).
 

@@ -4,7 +4,7 @@
 
 - **Nombre de la app:** **Caudal** (el dinero que fluye y, a la vez, el patrimonio que se acumula)
 - **Autor:** Gerard
-- **Estado:** Fase 3 terminada. En curso: **Fase R** (R.1 a R.3 hechas; quedan R.4 a R.6, con los datos reales de Gerard) y la **parte de Gerard de la Fase 5**, adelantada a la Fase 4 (decisión del 2026-11-26)
+- **Estado:** Fase 3 terminada y **Fase 5 terminada** (salvo la multidivisa en Wise, aplazada). En curso: **Fase R** (R.1 a R.3 hechas; quedan R.4 a R.6, con los datos reales de Gerard). **Fase 4 en pausa** desde el 2026-11-30 (hecha la 4.1, gestión de usuarios): primero tiene que funcionar lo de Gerard. La Fase 7 (versión para el CV) va cuando todo funcione
 - **Maqueta visual (referencia oficial del diseño):**
   - `maqueta/caudal-maqueta.html`: se abre con doble clic en el navegador, sin depender de Claude.
   - Versión editable en Claude Design: https://claude.ai/artifact/DXDvWvm4wy3PE4RYRtcckQ (privada, solo la ve Gerard; para usarla como app, pulsar ▶ Play).
@@ -762,11 +762,13 @@ Script **"Restaurar backup"**: enseña una lista numerada con las copias del pen
 - Gestión de usuarios en *Ajustes*.
 - Usabilidad para los padres: textos claros, botones grandes, uso desde el móvil en la red de casa.
 - **Hecho cuando:** los padres importan y revisan un mes solos.
+- **En pausa (decisión del 2026-11-30):** hecha la 4.1 (Ajustes → Usuarios). El resto (CaixaBank, Sabadell, asistente genérico y usabilidad) se retoma cuando Gerard use ya lo suyo con datos reales.
 
 ### Fase 5: inteligencia y extras
 - **Adelantada en parte (decisión del 2026-11-26):** mientras Gerard hace la R.4 y la R.5 con sus datos, se hacen los extras que eligió y que no dependen de los padres: **notas y etiquetas** en los movimientos, **deshacer una importación**, **exportar** (Excel e «Imprimir / Guardar como PDF»), **tema oscuro** y **«solo largo plazo»** en Inversiones. El resto (previsión, ganancias por año, modelo local, multidivisa) queda para después de la Fase 4.
 - **Previsión** del gasto del mes siguiente.
-- **Categorización con un modelo local** (Ollama) como sugerencia para los movimientos en `revisar`.
+- ~~**Categorización con un modelo local** (Ollama)~~ → **sugerencia con Naive Bayes** (decisión del 2026-11-30): un clasificador propio, en Python puro, que aprende de lo que cada usuario ya ha categorizado. Ollama obligaba a instalarlo en los dos equipos y a tener abierto un modelo de 2 a 4 GB, y aportaba poco frente a las reglas. Hecho en la 5.6.
+- **Terminada el 2026-11-30** (detalle en `docs/fases/FASE_5.md`): sugerencia de categoría (5.6), previsión del gasto del mes siguiente (5.7) y ganancias realizadas por año (5.8). La **multidivisa en Wise** queda aplazada (necesita un extracto de ejemplo en otra divisa).
 - **Exportar** informes (PDF / Excel), ganancias realizadas por año (informativo) y multidivisa en Wise.
 - Opcionales: etiquetas, notas, deshacer importación, tema oscuro y "solo largo plazo" en inversiones.
 

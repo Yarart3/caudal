@@ -2,6 +2,25 @@
 
 Aquí se apunta qué se hace en cada fase. El formato está en `CLAUDE.md` (sección 9).
 
+## [Sin publicar] · Fase 5, resto (2026-11-30)
+### Añadido
+- **Sugerencias de categoría** en Revisar (`GET /api/transactions/suggestions`): un clasificador Naive Bayes, en Python puro y sin dependencias nuevas, aprende de los movimientos que cada usuario ya tiene categorizados y propone una categoría con su confianza («Parece Comida fuera · 87 %»), que se acepta con un clic. Solo sugiere si la confianza llega al 50 % y alguna palabra del concepto es conocida.
+- **Previsión del gasto del mes siguiente** en Movimientos (`GET /api/forecast`): los recurrentes que tocan ese mes más la media del resto del gasto de los últimos 3 meses con movimientos, por categoría.
+- **Ganancias realizadas por año** en Inversiones (`GET /api/investments/realized`): ganancias y pérdidas de cada venta (FIFO por producto), dividendos y comisiones, con el detalle de cada venta. Informativo; respeta «solo largo plazo».
+- 25 tests nuevos (763 en total), con aislamiento entre usuarios en cada endpoint nuevo.
+### Cambiado
+- El modelo local (Ollama) de la Fase 5 se sustituye por el clasificador Naive Bayes (decisión de Gerard: sin consumo de RAM ni instalaciones en los dos equipos).
+- La Fase 4 queda en pausa (hecha la 4.1, gestión de usuarios) hasta terminar la R.
+### Corregido
+- Línea demasiado larga en `app/auth/reset.py` (de la 4.1) que hacía fallar `ruff check`.
+### Notas
+- La multidivisa en Wise queda aplazada: necesita un extracto de ejemplo inventado con movimientos en otra divisa.
+- La versión `0.8.0` se pondrá cuando se cierren la R y la 4, para respetar el orden de las versiones.
+
+## [Sin publicar] · Fase 4, parte 4.1 (2026-11-26)
+### Añadido
+- **Ajustes → Usuarios** (solo el administrador): crear, desactivar y restablecer la contraseña (migración `0011`, `users.is_active`).
+
 ## [Sin publicar] · Fase 5, parte adelantada (2026-11-26)
 ### Añadido
 - **Notas y etiquetas** en los movimientos (migración `0009`): campos en el diálogo, etiquetas en la tabla, filtro «Etiqueta», el buscador mira también en la nota y `GET /api/transactions/tags`.
