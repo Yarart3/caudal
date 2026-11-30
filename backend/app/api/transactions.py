@@ -21,6 +21,7 @@ from app.api.accounts import get_own_account
 from app.api.categories import get_own_category
 from app.auth.deps import current_user
 from app.categories import apply_rules
+from app.categories.suggest import suggest_categories
 from app.db import get_db
 from app.exports import STATUS_LABELS, XLSX, ExportRow, build_transactions_xlsx
 from app.models import Account, Category, Transaction, User
@@ -90,6 +91,12 @@ class TransactionOut(BaseModel):
 class TagCount(BaseModel):
     name: str
     transactions: int
+
+
+class SuggestionOut(BaseModel):
+    transaction_id: int
+    category_id: int
+    confidence: int  # porcentaje, 50-100
 
 
 class TransactionPage(BaseModel):
@@ -317,6 +324,28 @@ def describe_filters(filters: Filters, db: Session, user: User) -> list[str]:
 def list_tags(user: User = Depends(current_user), db: Session = Depends(get_db)) -> list[TagCount]:
     """Etiquetas del usuario (para sugerirlas y para el filtro), con su número de movimientos."""
     return [TagCount(name=name, transactions=count) for name, count in _user_tags(db, user)]
+
+
+@router.get("/suggestions")
+def list_suggestions(
+    limit: Annotated[int, Query(ge=1, le=MAX_LIMIT)] = 200,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+) -> list[SuggestionOut]:
+    """Categoría sugerida para los movimientos por revisar (los mismos `limit` más recientes
+    que enseña Revisar), aprendida de lo que el usuario ya ha categorizado (Fase 5). Los que
+    no tienen una sugerencia clara no salen."""
+    pending = db.scalars(
+        filtered_query(Filters(status="review"), user).order_by(*NEWEST_FIRST).limit(limit)
+    )
+    return [
+        SuggestionOut(
+            transaction_id=tx_id,
+            category_id=s.category_id,
+            confidence=round(s.confidence * 100),
+        )
+        for tx_id, s in suggest_categories(db, user.id, pending).items()
+    ]
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)

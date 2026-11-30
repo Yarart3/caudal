@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { api, errorMessage, type Transaction } from '../api';
+import { api, errorMessage, type CategorySuggestion, type Transaction } from '../api';
 import { AppShell } from '../AppShell';
 import { ApplyAlways } from '../components/ApplyAlways';
 import { appliedMessage } from '../components/applyAlwaysResult';
@@ -22,6 +22,8 @@ export function ReviewPage() {
   const navigate = useNavigate();
   const { lookups, error: lookupError } = useLookups();
   const [items, setItems] = useState<Transaction[] | null>(null);
+  // Fase 5: categoría sugerida por movimiento (aprendida de lo ya categorizado)
+  const [suggestions, setSuggestions] = useState<Map<number, CategorySuggestion>>(new Map());
   const [total, setTotal] = useState(0);
   const [reload, setReload] = useState(0);
   const [asking, setAsking] = useState<Asking | null>(null);
@@ -39,6 +41,11 @@ export function ReviewPage() {
         setTotal(page.total);
       })
       .catch((err: unknown) => alive && setError(errorMessage(err)));
+    // Si las sugerencias fallan, Revisar sigue funcionando igual, solo que sin ellas
+    api
+      .categorySuggestions(LIMIT)
+      .then((list) => alive && setSuggestions(new Map(list.map((s) => [s.transaction_id, s]))))
+      .catch(() => alive && setSuggestions(new Map()));
     return () => {
       alive = false;
     };
@@ -107,7 +114,8 @@ export function ReviewPage() {
         </div>
         <p className="muted" style={{ fontSize: 14 }}>
           Ninguna regla sabe a qué categoría van. Elige una: si creas la regla, los siguientes con
-          el mismo concepto se categorizarán solos.
+          el mismo concepto se categorizarán solos. Si se parece a algo que ya has categorizado,
+          verás una sugerencia que puedes aceptar con un clic.
         </p>
 
         {items !== null && items.length === 0 && !asking && (
@@ -123,6 +131,8 @@ export function ReviewPage() {
           <ul className="review-list">
             {items.map((tx) => {
               const isAsking = asking?.tx.id === tx.id;
+              const suggestion = suggestions.get(tx.id);
+              const suggested = suggestion ? categoryName(suggestion.category_id) : '';
               return (
                 <li key={tx.id} className="review-item">
                   <div className="between" style={{ alignItems: 'flex-start' }}>
@@ -158,26 +168,46 @@ export function ReviewPage() {
                       }}
                     />
                   ) : (
-                    <div className="row" style={{ flexWrap: 'wrap' }}>
-                      <div className="field" style={{ flex: '1 1 220px' }}>
-                        <CategorySelect
-                          ariaLabel={`Categoría de ${tx.description}`}
-                          categories={lookups?.categories ?? []}
-                          value={null}
-                          onChange={(categoryId) => void setCategory(tx, categoryId)}
-                          emptyLabel="Elige la categoría…"
-                          disabled={busyId !== null || asking !== null || !lookups}
-                        />
+                    <>
+                      {suggestion && suggested && (
+                        <div className="suggestion">
+                          <span>
+                            Parece <strong>{suggested}</strong>{' '}
+                            <span style={{ opacity: 0.8 }}>
+                              ({suggestion.confidence} %, por lo que ya has categorizado)
+                            </span>
+                          </span>
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => void setCategory(tx, suggestion.category_id)}
+                            disabled={busyId !== null || asking !== null}
+                          >
+                            Sí, es {suggested}
+                          </button>
+                        </div>
+                      )}
+                      <div className="row" style={{ flexWrap: 'wrap' }}>
+                        <div className="field" style={{ flex: '1 1 220px' }}>
+                          <CategorySelect
+                            ariaLabel={`Categoría de ${tx.description}`}
+                            categories={lookups?.categories ?? []}
+                            value={null}
+                            onChange={(categoryId) => void setCategory(tx, categoryId)}
+                            emptyLabel="Elige la categoría…"
+                            disabled={busyId !== null || asking !== null || !lookups}
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          onClick={() => void markInternal(tx)}
+                          disabled={busyId !== null || asking !== null}
+                        >
+                          Es un traspaso entre mis cuentas
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        className="btn btn-sm"
-                        onClick={() => void markInternal(tx)}
-                        disabled={busyId !== null || asking !== null}
-                      >
-                        Es un traspaso entre mis cuentas
-                      </button>
-                    </div>
+                    </>
                   )}
                 </li>
               );

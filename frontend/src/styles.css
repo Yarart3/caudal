@@ -884,6 +884,18 @@ button.tag {
   border-top: 1px solid var(--soft);
 }
 
+.suggestion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--info-bg);
+  color: var(--info);
+  font-size: 14px;
+}
+
 .edit-row {
   display: flex;
   flex-direction: column;

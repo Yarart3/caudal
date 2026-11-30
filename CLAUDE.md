@@ -139,6 +139,7 @@
 | 5 | `GET /api/transactions?tag=` · `GET /api/transactions/tags` | Notas y etiquetas: `note` y `tags` en el alta, la edición y la lista; `q` busca también en la nota; `/tags` da las etiquetas del usuario con su número de movimientos |
 | 5 | `GET /api/transactions/export?month=&q=&category=&tag=&status=&account=` | Excel con los movimientos de la lista (mismos filtros, sin límite): hojas «Movimientos» y «Resumen» (totales sin internas). Los textos nunca se guardan como fórmula |
 | 5 | `GET /api/imports?account_id=&limit=` · `DELETE /api/imports/{id}` | Últimas importaciones de extractos y deshacer una entera → `{deleted, unpaired, balance_restored}`. `POST /api/imports` devuelve también `import_id` |
+| 5 | `GET /api/transactions/suggestions?limit=` | Categoría sugerida para los movimientos por revisar → `[{transaction_id, category_id, confidence}]` (Naive Bayes con lo que el usuario ya categorizó; `confidence` en %, solo si es ≥ 50) |
 | 4 | `GET/POST/PATCH /api/admin/users` · `POST /api/admin/users/{id}/reset-password` · `GET/POST /api/import-formats` | Administración y asistente genérico |
 
 Si durante una fase conviene cambiar el contrato, se cambia y se actualiza esta tabla.

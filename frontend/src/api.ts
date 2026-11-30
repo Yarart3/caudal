@@ -89,6 +89,13 @@ export type Transaction = {
 
 export type TagCount = { name: string; transactions: number };
 
+// Fase 5: categoría sugerida para un movimiento por revisar (confidence: porcentaje 50-100)
+export type CategorySuggestion = {
+  transaction_id: number;
+  category_id: number;
+  confidence: number;
+};
+
 // Fase 5: importaciones que se pueden deshacer
 export type ImportRecord = {
   id: number;
@@ -584,6 +591,8 @@ export const api = {
   exportTransactionsUrl: (filters: TransactionFilters = {}) =>
     `/api/transactions/export${queryString(filters)}`,
   transactionTags: () => request<TagCount[]>('/api/transactions/tags'),
+  categorySuggestions: (limit: number) =>
+    request<CategorySuggestion[]>(`/api/transactions/suggestions?limit=${limit}`),
   updateTransaction: (id: number, changes: TransactionUpdate) =>
     request<Transaction>(`/api/transactions/${id}`, { method: 'PATCH', body: changes }),
   deleteTransaction: (id: number) => request<void>(`/api/transactions/${id}`, { method: 'DELETE' }),
