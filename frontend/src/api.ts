@@ -298,6 +298,27 @@ export type RecurringSummary = {
   items: RecurringPayment[];
 };
 
+// Fase 5: ganancias realizadas por año (FIFO), dividendos y comisiones
+export type RealizedSale = {
+  date: string;
+  product_id: number;
+  product_name: string;
+  shares: string;
+  proceeds: string;
+  cost: string;
+  gain: string;
+};
+
+export type RealizedYear = {
+  year: number;
+  gains: string;
+  losses: string;
+  net: string;
+  dividends: string;
+  fees: string;
+  sales: RealizedSale[];
+};
+
 // Fase 5: previsión del gasto del mes siguiente al elegido
 export type Forecast = {
   month: string; // mes previsto
@@ -688,6 +709,10 @@ export const api = {
   benchmark: (longTerm = false) =>
     request<Benchmark>(
       `/api/investments/benchmark${queryString({ long_term: longTerm || undefined })}`,
+    ),
+  realized: (longTerm = false) =>
+    request<RealizedYear[]>(
+      `/api/investments/realized${queryString({ long_term: longTerm || undefined })}`,
     ),
   priceStatus: () => request<PriceStatus>('/api/prices/status'),
   refreshPrices: () =>

@@ -896,6 +896,24 @@ button.tag {
   font-size: 14px;
 }
 
+.realized-year > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.realized-year > summary::-webkit-details-marker {
+  display: none;
+}
+
+.realized-year > summary > span:first-child::before {
+  content: '▸ ';
+  color: var(--muted);
+}
+
+.realized-year[open] > summary > span:first-child::before {
+  content: '▾ ';
+}
+
 .edit-row {
   display: flex;
   flex-direction: column;

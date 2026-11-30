@@ -3,6 +3,7 @@
 - GET /api/investments/summary    indicadores: valor, plusvalías, TIR, aportaciones, TER…
 - GET /api/investments/positions  «Mis posiciones»: una fila por producto que aún se tiene
 - GET /api/investments/benchmark  «¿Y si todo fuera a un indexado?» (parte 3.4c)
+- GET /api/investments/realized   ganancias realizadas por año, con cada venta (Fase 5)
 
 Las cifras salen como texto (`"1234.56"`); los porcentajes, en tanto por uno con 6 decimales
 (`"0.071234"` = 7,12 %). Cada usuario ve solo lo suyo.
@@ -26,6 +27,7 @@ from app.investments.benchmark import BENCHMARKS, BenchmarkPrices, simulate
 from app.investments.calc import cents
 from app.investments.operations import TZ
 from app.investments.portfolio import build, summarize
+from app.investments.realized import realized_by_year
 from app.models import User
 
 router = APIRouter(prefix="/api/investments", tags=["investments"])
@@ -226,3 +228,44 @@ def get_benchmark(
         xirr=_rate(mine.xirr),
         items=items,
     )
+
+
+class RealizedSaleOut(BaseModel):
+    date: date
+    product_id: int
+    product_name: str
+    shares: Num
+    proceeds: Num
+    cost: Num
+    gain: Num
+
+
+class RealizedYearOut(BaseModel):
+    year: int
+    gains: Num
+    losses: Num
+    net: Num
+    dividends: Num
+    fees: Num
+    sales: list[RealizedSaleOut]
+
+
+@router.get("/realized")
+def get_realized(
+    long_term: bool = False,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+) -> list[RealizedYearOut]:
+    """Ganancias y pérdidas de las ventas (FIFO), dividendos y comisiones, por año. Informativo."""
+    return [
+        RealizedYearOut(
+            year=y.year,
+            gains=y.gains,
+            losses=y.losses,
+            net=y.net,
+            dividends=y.dividends,
+            fees=y.fees,
+            sales=[RealizedSaleOut(**vars(s)) for s in y.sales],
+        )
+        for y in realized_by_year(db, user.id, long_term_only=long_term)
+    ]

@@ -14,6 +14,7 @@ import {
 } from '../api';
 import { InvestmentAccountDialog } from '../components/InvestmentAccountDialog';
 import { InvestmentImportCard } from '../components/InvestmentImportCard';
+import { RealizedCard } from '../components/RealizedCard';
 import { OperationDialog, type OperationMode } from '../components/OperationDialog';
 import { PortfolioOverview } from '../components/PortfolioOverview';
 import { ProductDialog } from '../components/ProductDialog';
@@ -187,6 +188,7 @@ export function InvestmentsPage() {
               onAddOperation={() => setDialog({ kind: 'operation', mode: { kind: 'new' } })}
             />
           )}
+          {data.summary.has_investments && <RealizedCard longTerm={longTerm} />}
           <OperationsCard data={data} onOpen={(mode) => setDialog({ kind: 'operation', mode })} />
           <ProductsCard
             data={data}
