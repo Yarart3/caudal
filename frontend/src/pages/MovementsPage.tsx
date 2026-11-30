@@ -11,6 +11,7 @@ import {
 import { AppShell } from '../AppShell';
 import { AlertsCard } from '../components/AlertsCard';
 import { BudgetsCard } from '../components/BudgetsCard';
+import { ForecastCard } from '../components/ForecastCard';
 import { CategorySelect } from '../components/CategorySelect';
 import { MovementsSummary } from '../components/MovementsSummary';
 import { RecurringCard } from '../components/RecurringCard';
@@ -169,7 +170,10 @@ export function MovementsPage() {
         <BudgetsCard month={month} />
         <AlertsCard month={month} />
       </section>
-      <RecurringCard month={month} />
+      <section className="r2e">
+        <RecurringCard month={month} />
+        <ForecastCard month={month} />
+      </section>
       <section className="card panel">
         <div className="between">
           <h2>Movimientos</h2>

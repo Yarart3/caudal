@@ -19,6 +19,7 @@ from app.api import (
     budgets,
     categories,
     dashboard,
+    forecast,
     goals,
     imports,
     investments,
@@ -72,6 +73,7 @@ app.include_router(dashboard.router)
 app.include_router(backups.router)
 app.include_router(budgets.router)
 app.include_router(recurring.router)
+app.include_router(forecast.router)
 app.include_router(alerts.router)
 app.include_router(goals.router)
 app.include_router(prices.router)

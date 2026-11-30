@@ -140,6 +140,7 @@
 | 5 | `GET /api/transactions/export?month=&q=&category=&tag=&status=&account=` | Excel con los movimientos de la lista (mismos filtros, sin límite): hojas «Movimientos» y «Resumen» (totales sin internas). Los textos nunca se guardan como fórmula |
 | 5 | `GET /api/imports?account_id=&limit=` · `DELETE /api/imports/{id}` | Últimas importaciones de extractos y deshacer una entera → `{deleted, unpaired, balance_restored}`. `POST /api/imports` devuelve también `import_id` |
 | 5 | `GET /api/transactions/suggestions?limit=` | Categoría sugerida para los movimientos por revisar → `[{transaction_id, category_id, confidence}]` (Naive Bayes con lo que el usuario ya categorizó; `confidence` en %, solo si es ≥ 50) |
+| 5 | `GET /api/forecast?month=` | Previsión del gasto del mes **siguiente** al elegido: recurrentes que tocan ese mes + media del resto de los últimos 3 meses con movimientos, por categoría (sin `month`: el del último movimiento) |
 | 4 | `GET/POST/PATCH /api/admin/users` · `POST /api/admin/users/{id}/reset-password` · `GET/POST /api/import-formats` | Administración y asistente genérico |
 
 Si durante una fase conviene cambiar el contrato, se cambia y se actualiza esta tabla.

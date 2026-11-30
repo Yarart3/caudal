@@ -298,6 +298,17 @@ export type RecurringSummary = {
   items: RecurringPayment[];
 };
 
+// Fase 5: previsión del gasto del mes siguiente al elegido
+export type Forecast = {
+  month: string; // mes previsto
+  based_on: string[]; // meses de la media
+  recurring_total: string;
+  variable_average: string;
+  total: string;
+  recurring: { description: string; amount: string; date: string; category_name: string }[];
+  categories: { category_id: number | null; name: string; color: string; amount: string }[];
+};
+
 export type Milestone = { amount: string; reached: boolean };
 
 export type Goal = {
@@ -621,6 +632,7 @@ export const api = {
   alerts: (month?: string) => request<Alerts>(`/api/alerts${queryString({ month })}`),
   recurring: (month?: string) =>
     request<RecurringSummary>(`/api/recurring${queryString({ month })}`),
+  forecast: (month?: string) => request<Forecast>(`/api/forecast${queryString({ month })}`),
   goal: (month?: string) => request<Goal>(`/api/goals${queryString({ month })}`),
   saveGoal: (name: string, targetAmount: string, month?: string) =>
     request<Goal>(`/api/goals${queryString({ month })}`, {
