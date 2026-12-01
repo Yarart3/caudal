@@ -3,7 +3,7 @@
 **Tus finanzas personales y familiares en un solo panel: patrimonio, movimientos e inversiones.**
 Funciona en tu propio ordenador, con usuario y contraseña, sin publicar nada en internet y con copias de seguridad cifradas automáticas.
 
-> 🚧 **Estado: Fase 3 terminada; Fase R en curso** (uso real en el Mac y en el PC, sincronizados por Google Drive: la sincronización y los backups reales ya funcionan; falta cargar los datos reales). Además de importar y categorizar los extractos de imagin y Wise, presupuestos, avisos, recurrentes y copias cifradas, Caudal lleva tus **inversiones** (operaciones a mano o con plantilla, **precios automáticos**, FIFO, plusvalías, TIR, rentabilidad por año, peor caída y comparativa con un indexado) y la pestaña **Patrimonio** suma liquidez + inversiones. La Fase 5 está terminada: notas y etiquetas, deshacer importación, exportar a Excel e imprimir, tema oscuro, «solo largo plazo», **sugerencias de categoría** que aprenden de lo que ya has categorizado, **previsión del gasto** del mes siguiente y **ganancias realizadas por año**. La Fase 4 (los padres) está en pausa hasta terminar la R.
+> 🚧 **Estado: Fase 3 terminada; Fase R en curso.** Desde el 2026-12-02, la instancia real funciona en un **servidor en casa** (una torre vieja con Debian) y se usa desde el PC, el Mac y el móvil, también fuera de casa, por **Tailscale**. Los backups reales ya funcionan; falta cargar todos los datos reales. Además de importar y categorizar los extractos de imagin y Wise, presupuestos, avisos, recurrentes y copias cifradas, Caudal lleva tus **inversiones** (operaciones a mano o con plantilla, **precios automáticos**, FIFO, plusvalías, TIR, rentabilidad por año, peor caída y comparativa con un indexado) y la pestaña **Patrimonio** suma liquidez + inversiones. La Fase 5 está terminada: notas y etiquetas, deshacer importación, exportar a Excel e imprimir, tema oscuro, «solo largo plazo», **sugerencias de categoría** que aprenden de lo que ya has categorizado, **previsión del gasto** del mes siguiente y **ganancias realizadas por año**. La Fase 4 (los padres) está en pausa hasta terminar la R.
 
 ![Pestaña Patrimonio (maqueta con datos inventados)](docs/capturas/01_patrimonio.png)
 
@@ -87,18 +87,20 @@ Cada usuario (por ejemplo, *Gerard* y *Padres*) entra con su contraseña y **sol
 ## Cómo funciona en casa
 
 ```text
- Doble clic en "Caudal" ──▶ arranca Docker ──▶ se abre el navegador en http://localhost:8080
+  Móvil · Mac · PC  ──(Tailscale, red privada cifrada)──▶  http://caudal:8080
                                    │
              ┌─────────────────────┴─────────────────────┐
-             │ app (Python + web)  ◀──▶  base de datos   │   ← todo en tu PC
+             │ app (Python + web)  ◀──▶  base de datos   │   ← en la torre de casa (Debian)
              └─────────────────────┬─────────────────────┘
                                    │ copias cifradas
-                         pendrive  +  Google Drive
+                pendrive CAUDAL  +  Google Drive (rclone)
 ```
 
-- **Solo se ejecuta cuando tú la abres.** Docker no arranca al encender el PC.
-- Desde el móvil o el portátil de casa: `http://<IP-del-PC>:8080`, con el PC encendido y la app abierta.
-- **Nunca** se expone a internet.
+- **Siempre en marcha:** la torre está encendida y Caudal arranca solo con ella, también después de un corte de luz.
+- Desde cualquier dispositivo con **Tailscale**, en casa o fuera: `http://caudal:8080`.
+- **Nunca** se expone a internet: Tailscale no abre puertos en el router y solo ven la torre los dispositivos de tu cuenta.
+- La administración se hace por SSH (`ssh gerard@caudal`) con los scripts de `scripts/linux/`. Cómo se montó, en [`docs/fases/FASE_R.md`](docs/fases/FASE_R.md), sección 10.
+- En el Mac y en el PC, Caudal se abre con doble clic en «Caudal» **solo para desarrollar**, con datos inventados.
 
 ## Instalación
 
@@ -152,9 +154,9 @@ Abre **http://localhost:8080**. La primera vez aparece el **asistente** para cre
 El código se desarrolla en varios equipos (MacBook Air, portátil con Windows y PC de casa) y se sincroniza **solo con Git a través de GitHub**. Hay que tener claras tres cosas:
 
 - **Git solo lleva el código y la documentación.** Los datos de la app (la base de datos, en el volumen de Docker) y el archivo `.env` **no viajan con Git**, y nunca deben subirse.
-- **Desde la Fase R, la instancia real funciona en el Mac y en el PC de casa**, sincronizadas por los backups cifrados en Google Drive: al cerrar en uno y abrir en el otro, se restaura sola la última copia (ver `docs/DISENO.md`, Fase R). Para desarrollar se usa una instancia aparte con los ejemplos inventados de `samples/`.
+- **Desde el 2026-12-02, la instancia real está en la torre de casa** (`http://caudal:8080`, por Tailscale). Todos los equipos ven la misma base, así que no hay nada que sincronizar. Del 2026-11-05 al 2026-12-01 hubo una instancia real en el Mac y otra en el PC, sincronizadas por los backups. Para desarrollar se usa una instancia aparte con los ejemplos inventados de `samples/`.
 - **Regla de oro:** antes de empezar, `git pull`; al terminar, `git commit` + `git push`. Así nunca hay dos equipos con cambios distintos sin subir.
-- **Dos instancias en cada equipo:** la **real** (para usar: `~/Caudal` en el Mac y `C:\Users\gerar\Caudal` en el PC, puerto 8080, solo `git pull`) y la de **desarrollo** (para programar: `caudal-dev`, puerto 8081, carpetas `CaudalBackupsDev`). Ver `docs/fases/FASE_R.md`, sección 4.
+- **En el Mac y en el PC, solo desarrollo** (`caudal-dev`, puerto 8081, carpetas `CaudalBackupsDev`). Sus antiguas instancias reales (`~/Caudal` y `C:\Users\gerar\Caudal`) están paradas y se guardan unas semanas como red de seguridad. Para que la torre tenga lo último después de un `git push`: `ssh gerard@caudal`, luego `cd ~/caudal` y `bash scripts/linux/actualizar.sh`.
 
 Los comandos son para **PowerShell** (Windows). En Mac, los comandos de Git son los mismos en la app Terminal, y la preparación del equipo está en la sección 16.1 de `docs/DISENO.md`.
 
@@ -299,27 +301,28 @@ En Windows, los bloques de comandos con `cat > archivo <<'EOF'` se pegan en **Gi
 
 ## Uso diario
 
-1. Doble clic en **Caudal** → eliges tu usuario → contraseña.
+1. Abre **`http://caudal:8080`** (con Tailscale activado; en el móvil, mejor desde el icono de la pantalla de inicio) → eliges tu usuario → contraseña.
 2. **Movimientos → Importar extracto:** eliges la cuenta y arrastras el Excel del banco. Si alguna fila no se puede leer, te la enseña y la apuntas a mano.
 3. **Movimientos → Revisar:** eliges la categoría de lo que ninguna regla conoce y, si quieres, **«¿Aplicar siempre?»** crea la regla para las próximas veces. Las reglas se editan en **Ajustes**.
 4. **Inversiones:** la primera vez, añade tu cuenta de broker y tus productos (por ISIN o con su símbolo de Xetra, por ejemplo `SXR8.DE`). Después apuntas cada compra o venta en **+ Añadir compra / venta** (puedes duplicar una anterior); los precios se actualizan solos. El historial antiguo se puede cargar de golpe con la plantilla de Excel (**Importar historial**).
-5. Al terminar, doble clic en **Cerrar Caudal**: hace un backup y apaga todo.
+5. Al terminar no hay que hacer nada: la torre sigue encendida y las copias se hacen solas.
 
 ## Copias de seguridad
 
 - **Automáticas:** después de cada importación, cada hora si hubo cambios, al cerrar y al abrir si la última tiene más de una semana. También a mano: **Ajustes → Copias de seguridad → Hacer copia ahora**.
-- **En dos sitios:** el pendrive (detectado por su nombre, no por la letra) y Google Drive. Si uno falla, se guarda en el otro.
+- **En dos sitios:** el pendrive `CAUDAL`, conectado a la torre, y Google Drive (rclone sube las copias cada 15 minutos a la carpeta `CaudalServidor`). Si uno falla, se guarda en el otro.
 - **Cifradas** (AES-256-GCM, clave derivada con scrypt) con una contraseña propia. Se guardan las 30 últimas en cada sitio.
 - **Indicador** en la cabecera: «Último backup: hoy 18:42 · Pendrive ✓ · Google Drive ✓». En rojo, lo que necesita atención.
-- **Restaurar:** script *Restaurar backup*. Sirve también para pasar a otro ordenador.
-- **Entre el Mac y el PC:** al cerrar en uno y abrir en el otro, se restaura sola la última versión. «¿Quién entra?» enseña «Última copia: equipo, fecha y hora». Si los dos equipos tienen cambios, pregunta y guarda las dos en `conflictos/`.
+- **Restaurar:** en la torre, `bash scripts/linux/restaurar.sh` (en el Mac y el PC, el script *Restaurar backup*). Sirve también para pasar a otro ordenador.
+- **Comprobar que todo va bien:** en la torre, `bash scripts/linux/estado.sh` (app, pendrive, carpeta de Drive, última subida a Drive y últimas copias).
+- **Entre el Mac y el PC (hasta el 2026-12-01):** al cerrar en uno y abrir en el otro, se restauraba sola la última versión. El código sigue ahí, pero con la torre ya no se usa.
 - **En Windows**, Docker no ve el pendrive: la app guarda sus copias en `backups\pendrive` y los scripts las llevan al pendrive al abrir y al cerrar.
 
 Desde la terminal: `docker compose exec app python -m app.backup run` (copia ahora) y `docker compose exec app python -m app.backup list` (copias disponibles).
 
 ## Privacidad y seguridad
 
-- Los datos **no salen de tu PC**, salvo las copias **cifradas**.
+- Los datos **no salen de casa**, salvo las copias **cifradas**. Desde fuera solo se entra por Tailscale.
 - Contraseñas con **Argon2**, sesión que caduca a los 30 minutos y bloqueo tras 5 intentos fallidos.
 - Cada usuario **solo puede ver sus datos**. Lo comprueba el servidor, no solo la pantalla.
 - **No se guardan** IBAN, números de tarjeta ni titulares, ni el archivo original del extracto.
@@ -342,8 +345,9 @@ caudal/
 ├── backend/                        ← Python (FastAPI), con alembic/ y tests/
 ├── frontend/                       ← TypeScript (React + Vite)
 ├── scripts/windows · scripts/mac   ← accesos directos (abrir, cerrar, restaurar, contraseña)
+├── scripts/linux                   ← la torre, por SSH (actualizar, restaurar, contraseña, estado)
 ├── samples/                        ← extractos de ejemplo INVENTADOS
-├── docker-compose.yml · .env.example · .gitignore · .gitattributes
+├── docker-compose.yml · docker-compose.server.yml (solo la torre) · .env.example · .gitignore · .gitattributes
 ```
 
 ## Roadmap
@@ -357,7 +361,7 @@ caudal/
 | 1d | Backups + accesos directos | ✅ |
 | 2 | Presupuestos, avisos, recurrentes, objetivos | ✅ |
 | 3 | Patrimonio e inversiones (alta manual, precios, FIFO, TIR) | ✅ |
-| R | Puesta en marcha: uso real en el Mac y en el PC, sincronizados por Google Drive | ⏳ |
+| R | Puesta en marcha: uso real, desde el 2026-12-02 en un servidor en casa con acceso por Tailscale | ⏳ |
 | 4 | Los padres: CaixaBank, Sabadell, asistente genérico, gestión de usuarios (hecha la gestión de usuarios; en pausa) | ⏳ |
 | 5 | Extras: notas, etiquetas, deshacer importación, exportar, tema oscuro, largo plazo, sugerencias de categoría, previsión del gasto, ganancias por año (multidivisa, aplazada) | ✅ |
 | 6 | Migración a Mac | ⬜ |

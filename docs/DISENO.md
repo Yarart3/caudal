@@ -4,7 +4,7 @@
 
 - **Nombre de la app:** **Caudal** (el dinero que fluye y, a la vez, el patrimonio que se acumula)
 - **Autor:** Gerard
-- **Estado:** Fase 3 terminada y **Fase 5 terminada** (salvo la multidivisa en Wise, aplazada). En curso: **Fase R** (R.1 a R.3 hechas; quedan R.4 a R.6, con los datos reales de Gerard). **Fase 4 en pausa** desde el 2026-11-30 (hecha la 4.1, gestión de usuarios): primero tiene que funcionar lo de Gerard. La Fase 7 (versión para el CV) va cuando todo funcione
+- **Estado:** Fase 3 terminada y **Fase 5 terminada** (salvo la multidivisa en Wise, aplazada). En curso: **Fase R** (R.1 a R.3 y R.7 hechas: desde el 2026-12-02 la instancia real vive en un **servidor en casa** con acceso por Tailscale; quedan R.4 a R.6, con los datos reales de Gerard, y el Mac, R.7d). **Fase 4 en pausa** desde el 2026-11-30 (hecha la 4.1, gestión de usuarios): primero tiene que funcionar lo de Gerard. La Fase 7 (versión para el CV) va cuando todo funcione
 - **Maqueta visual (referencia oficial del diseño):**
   - `maqueta/caudal-maqueta.html`: se abre con doble clic en el navegador, sin depender de Claude.
   - Versión editable en Claude Design: https://claude.ai/artifact/DXDvWvm4wy3PE4RYRtcckQ (privada, solo la ve Gerard; para usarla como app, pulsar ▶ Play).
@@ -44,7 +44,7 @@ Una aplicación **útil de verdad** para controlar **todo el dinero** de Gerard 
 - **Movimientos:** en qué se gasta y qué entra cada mes, **importando los extractos** del banco en lugar de introducir todo a mano. La app detecta sola si cada movimiento es un gasto o un ingreso y lo **categoriza**.
 - **Inversiones:** la cartera de Trade Republic y Scalable Capital, con **precios actualizados automáticamente**, plusvalías, rentabilidad y comparativa con un indexado.
 
-Funciona **en el PC de casa y en el MacBook** (desde la Fase R, sincronizados por los backups cifrados), sin publicar nada en internet y sin coste mensual.
+Funciona en un **servidor en casa** (una torre vieja con Debian, desde el 2026-12-02), y se usa desde el PC, el MacBook y el móvil, también fuera de casa, por **Tailscale**. No se publica nada en internet ni se paga nada al mes (solo la luz de la torre, unos 2–3 €).
 
 **De momento no es un proyecto para el CV.** Si más adelante se quiere enseñar, se hará una versión demo aparte con datos inventados (Fase 7).
 
@@ -55,9 +55,9 @@ Funciona **en el PC de casa y en el MacBook** (desde la Fase R, sincronizados po
 | Tema | Decisión |
 |---|---|
 | Nombre | **Caudal** |
-| Dónde funciona | Desde la Fase R, instancia real en el **PC de casa (Windows)** y en el **MacBook Air M5**, sincronizadas por los backups cifrados en Google Drive (Fase R, sección 15). Se desarrolla sobre todo en el Mac, con una instancia aparte y datos inventados. Nada en un servidor: la nube solo guarda backups cifrados. |
-| Cómo se ejecuta | Docker (Docker Desktop). **No arranca solo al encender el PC**: se abre con el acceso directo "Caudal" y se cierra con "Cerrar Caudal". |
-| Acceso | Navegador en `http://localhost:8080`. Desde otros dispositivos de casa, `http://<IP-del-PC>:8080`, solo con el PC encendido y la app abierta. |
+| Dónde funciona | Desde el 2026-12-02 (Fase R, R.7), la instancia real está en un **servidor en casa**: una torre vieja con **Debian 13**, siempre encendida. El PC (Windows) y el MacBook Air M5 quedan para desarrollar, cada uno con su instancia de datos inventados. Del 2026-11-05 al 2026-12-01 hubo una instancia real en el Mac y otra en el PC, sincronizadas por los backups. La nube solo guarda backups cifrados. |
+| Cómo se ejecuta | Docker Engine en la torre, con `restart: unless-stopped`: **arranca sola** al encender la torre, también tras un corte de luz. En el Mac y el PC, Docker Desktop con los accesos directos "Caudal" y "Cerrar Caudal", solo para desarrollar. |
+| Acceso | `http://caudal:8080` desde cualquier dispositivo de Gerard con **Tailscale** (red privada cifrada entre sus dispositivos, sin abrir puertos), en casa o fuera. Administración por `ssh gerard@caudal`, solo con clave. |
 | Usuarios | Inicio de sesión con usuario y contraseña. Dos usuarios: `gerard` (admin) y `padres`. Se pueden añadir más. |
 | Privacidad entre usuarios | **Cada uno ve solo lo suyo.** No hay vista conjunta. |
 | Pestañas | **1. Patrimonio** (portada) · **2. Movimientos** · **3. Inversiones** |
@@ -66,7 +66,7 @@ Funciona **en el PC de casa y en el MacBook** (desde la Fase R, sincronizados po
 | Datos visibles por movimiento | **Cuenta, Concepto, Fecha, Importe** (+ Categoría, asignada automáticamente) |
 | Gasto o ingreso | Lo deduce la app por el **signo del importe** |
 | Precios de inversiones | Automáticos con **Yahoo Finance** (ETFs, acciones, ETC y divisas), con retraso de ~15 min en bolsa. Morningstar (fondos) y CoinGecko (cripto) se añadirán cuando haya un producto que los necesite (Fase 3) |
-| Backups | Automáticos y **cifrados**, en el **pendrive** (siempre conectado, 250 GB) y en **Google Drive** (cuenta solo para Caudal; hasta la Fase R, OneDrive de la UdL) |
+| Backups | Automáticos y **cifrados**, en el **pendrive** `CAUDAL`, siempre conectado a la torre, y en **Google Drive** (cuenta solo para Caudal; los sube rclone a la carpeta `CaudalServidor`). Hasta la Fase R, OneDrive de la UdL |
 | IA | En las primeras fases no se usa IA externa con datos reales. Si más adelante se usa un modelo, será **local**. |
 | Stack | PostgreSQL + FastAPI (Python) + React (Vite; gráficos en CSS como la maqueta), con Docker Compose |
 
@@ -428,8 +428,8 @@ Todo se **calcula al pedirlo** (no hay tablas de avisos ni de recurrentes) y exc
 ## 10. Arquitectura y stack
 
 ```text
- Navegador (PC / móvil en la red de casa)
-            │  http://localhost:8080
+ Navegador (PC / Mac / móvil, en casa o fuera, con Tailscale)
+            │  http://caudal:8080   (torre con Debian, desde la Fase R)
             ▼
  ┌─────────────────────────────┐        ┌──────────────────────┐
  │ app (contenedor Docker)     │        │ db (contenedor)      │
@@ -467,6 +467,7 @@ caudal/
 ├── docs/fases/                 ← FASE_0.md, FASE_1a.md…: qué se hizo en cada fase, cómo y apuntes
 ├── maqueta/caudal-maqueta.html
 ├── docker-compose.yml
+├── docker-compose.server.yml    ← solo en la torre (Fase R, R.7): restart: unless-stopped
 ├── .env.example                ← el .env real NUNCA se sube a git
 ├── .gitignore
 ├── backend/
@@ -489,7 +490,8 @@ caudal/
 ├── frontend/src/               ← login, Patrimonio, Movimientos, Inversiones, Ajustes
 ├── scripts/
 │   ├── windows/  Caudal.bat, Cerrar Caudal.bat, Restaurar backup.bat, Restablecer contraseña.bat (+ un .ps1 cada uno)
-│   └── mac/      Caudal.command, Cerrar Caudal.command, Restaurar backup.command, Restablecer contraseña.command
+│   ├── mac/      Caudal.command, Cerrar Caudal.command, Restaurar backup.command, Restablecer contraseña.command
+│   └── linux/    actualizar.sh, restaurar.sh, restablecer.sh, estado.sh (la torre, por SSH; Fase R, R.7)
 └── samples/                    ← ejemplos con DATOS INVENTADOS
 ```
 
@@ -514,7 +516,9 @@ BACKUP_KEEP=30
 BACKUP_MAX_AGE_DAYS=7
 USB_LABEL=Gerard
 
-# Qué equipo es (Fase R): mac o pc. Va en el candado y en «Última copia: …».
+# Qué equipo es (Fase R): mac, pc o torre. Va en el candado y en «Última copia: …».
+# En la torre, además: COMPOSE_FILE=docker-compose.yml:docker-compose.server.yml,
+# USB_BACKUP_DIR=/mnt/caudal-usb/CaudalBackups y CLOUD_DIR=/srv/caudal/nube (ver .env.example).
 DEVICE_NAME=mac
 
 # Carpeta de backups en la nube (Google Drive, modo «Replicar archivos»). Siempre entre comillas.
@@ -574,7 +578,18 @@ El `.env` es **distinto en cada ordenador** y no se sube a Git. No hay `SESSION_
 - **Tema oscuro** con variables CSS: automático según el sistema o elegido en Ajustes → Apariencia; se guarda en el navegador (no es un dato de la app). Al imprimir, siempre claro.
 - **«Solo largo plazo»** filtra en la raíz de la cartera (`build`), así que valor, TIR, aportaciones y comparativa salen coherentes. `?long_term=true` en la API y `?largo=1` en la URL.
 
-**Decisiones de implementación (Fase R: sincronización entre el Mac y el PC):**
+**Decisiones de implementación (Fase R: servidor en casa, R.7, desde el 2026-12-02):**
+- **Una sola instancia real**, en una torre vieja de casa (i3-4170, 8 GB, SSD) con **Debian 13 sin escritorio**, conectada por cable. Docker Engine nativo; `docker-compose.server.yml` añade `restart: unless-stopped`, y el `.env` de la torre lo carga con `COMPOSE_FILE=docker-compose.yml:docker-compose.server.yml`. El Mac y el PC no lo cargan y siguen igual. En la BIOS, «Restore after AC Power Loss» = Power On: tras un corte de luz, la torre y la app arrancan solas.
+- **Acceso por Tailscale** (WireGuard): solo los dispositivos de la cuenta de Gerard ven la torre (`caudal`, MagicDNS). No se abre ningún puerto en el router: la regla «nunca exponer la app a internet» se mantiene. La clave de la torre en Tailscale no caduca («Disable key expiry»).
+- **SSH solo con clave** (`PasswordAuthentication no`). El repositorio se clona con una **deploy key de solo lectura**.
+- **Pendrive** `CAUDAL` (exFAT, para poder leerlo en Windows y macOS si la torre muere), montado por `/etc/fstab` con `LABEL=CAUDAL`, `nofail`, `uid=10001` (el usuario de la app en el contenedor) y `x-systemd.before=docker.service`. Su carpeta va en `USB_BACKUP_DIR` del `.env`, porque en la torre no hay script de arranque que lo busque.
+- **Google Drive con rclone:** la app escribe en `/srv/caudal/nube` (`CLOUD_DIR`) y el temporizador de systemd `caudal-nube` hace `rclone copy` a `gdrive:CaudalServidor` cada 15 minutos. Permiso `drive.file` (rclone solo ve lo que sube él), configurado como root, y **nunca borra** en Drive. La app no sabe si la subida falla, así que lo enseña `scripts/linux/estado.sh`.
+- **Scripts de la torre** (`scripts/linux/`, por SSH): `actualizar.sh` (backup → `git pull --ff-only` → build → arranca → comprueba), `restaurar.sh`, `restablecer.sh` y `estado.sh`. Actualizar es siempre a propósito: un `git push` no cambia la torre.
+- **Restaurar sobre una base vacía** (servidor recién montado): no se hace copia previa, porque sin tablas fallaría al apuntarse en `backup_log` y no hay nada que guardar (`database_is_empty`, con test).
+- **La sincronización de abajo deja de usarse** con los datos reales. El código y sus tests se quedan, por si algún día vuelve a haber dos instancias reales. En la torre, `DEVICE_NAME=torre` y no hay candado: «Última copia» no sale en «¿Quién entra?».
+- Detalle, comandos y apuntes: `docs/fases/FASE_R.md`, secciones 10 y 11.
+
+**Decisiones de implementación (Fase R: sincronización entre el Mac y el PC, del 2026-11-05 al 2026-12-01):**
 - **Versiones con identificador:** cada base guarda su versión en `sync_state` (una fila: número, identificador único, `lineage` con los identificadores de las versiones de las que viene, `session_open` y equipo). La fila viaja dentro de los backups, así que al restaurar la copia del otro equipo se sabe de qué versión vienen los datos.
 - **Candado** `caudal-sync.json` en la carpeta de Google Drive: estado (`open` / `closed`), equipo, versión, `lineage`, migración de Alembic del código que lo escribió, hora y la copia de esa versión (nombre, tamaño y SHA-256). Se escribe de golpe (temporal + renombrar) y se valida al leerlo: lo puede haber escrito el otro equipo.
 - **Al abrir** (`python -m app.sync open`, antes de arrancar la app): misma versión → se abre; la del candado contiene la de aquí y aquí no quedó ninguna sesión sin cerrar → **se restaura sola**; si no → **conflicto**: 1 = la del otro equipo, 2 = la de este, y las dos se copian a `conflictos/` como `<equipo>-v<N>_caudal_….dump.enc` (la rotación no las toca y «Restaurar backup» las lista). Copia de un código más nuevo → pide `git pull`. Abierto en el otro equipo → no arranca salvo confirmarlo, y entonces se queda el candado. Si la copia aún no ha bajado, espera hasta 5 minutos comprobando tamaño y SHA-256.
@@ -589,6 +604,8 @@ El `.env` es **distinto en cada ordenador** y no se sube a Git. No hay `SESSION_
 ---
 
 ## 11. Arranque y parada (Docker solo cuando quieras)
+
+> **Desde el 2026-12-02 (Fase R, R.7)**, la instancia real está en la torre y **no se abre ni se cierra**: está siempre en marcha y arranca sola con la torre. Se usa en `http://caudal:8080` (Tailscale) y se administra por SSH con `scripts/linux/` (sección 10, «servidor en casa»). Lo de esta sección sigue valiendo para las instancias de **desarrollo** del Mac y del PC.
 
 **Requisito:** en Docker Desktop, desactivar *Settings → General → "Start Docker Desktop when you sign in"*. Así, al encender el PC para jugar, no se carga nada.
 
@@ -611,8 +628,8 @@ Los accesos directos están en `scripts/windows/` (`.bat`, que llaman a un `.ps1
 - **"Restaurar backup":** sección 12.
 - **"Restablecer contraseña":** cambia la contraseña de un usuario, lo desbloquea y cierra sus sesiones.
 
-### Desde otros dispositivos de casa
-`http://<IP-del-PC>:8080` con el PC encendido y la app abierta. En el firewall de Windows, permitir **solo en redes privadas**. **Nunca** abrir puertos en el router.
+### Desde otros dispositivos
+Desde la R.7, `http://caudal:8080` en cualquier dispositivo con Tailscale, en casa o fuera. **Nunca** abrir puertos en el router.
 
 ---
 
@@ -630,7 +647,12 @@ Los accesos directos están en `scripts/windows/` (`.bat`, que llaman a un `.ps1
 > **¿Por qué no "en tiempo real"?** Los datos solo cambian con la app abierta, y con estos cuatro momentos como mucho se perderían minutos de trabajo. Un backup continuo complicaría el sistema sin aportar nada.
 
 ### Dónde
-1. **Pendrive** (siempre conectado, 250 GB), detectado por **nombre de volumen** (`USB_LABEL`, ahora `Gerard`) → carpeta `CaudalBackups/`. El pendrive puede tener más archivos: Caudal solo escribe en esa carpeta.
+**En la torre (instancia real, desde la R.7):**
+1. **Pendrive** `CAUDAL` (exFAT), siempre conectado a la torre y montado por `/etc/fstab` en `/mnt/caudal-usb` → carpeta `CaudalBackups/`.
+2. **Google Drive:** la app escribe en `/srv/caudal/nube` y rclone lo copia cada 15 minutos a la carpeta `CaudalServidor` de la cuenta de Caudal (sección 10). La app de Drive del Mac y del PC la baja sola, así que hay más copias sin hacer nada.
+
+**En el Mac y el PC (desarrollo y, hasta la R.7, la instancia real):**
+1. **Pendrive** (siempre conectado, 250 GB), detectado por **nombre de volumen** (`USB_LABEL`, ahora `Gerard`) → carpeta `CaudalBackups/` (`CaudalBackupsDev` en desarrollo). El pendrive puede tener más archivos: Caudal solo escribe en esa carpeta.
 2. **Google Drive** (cuenta de Google solo para Caudal, modo «Replicar archivos») → carpeta `Mi unidad/CaudalBackups/`, la misma en el Mac y en el PC. Hasta la Fase R era OneDrive de la UdL.
 
 Si un destino falla, se escribe igualmente en el otro y el panel lo indica.
@@ -647,7 +669,7 @@ Si un destino falla, se escribe igualmente en el otro y el panel lo indica.
 - **Apuntarla en papel en un sitio seguro.** Si se pierde, las copias no se pueden abrir.
 
 ### Restaurar
-Script **"Restaurar backup"**: enseña una lista numerada con las copias del pendrive y de Google Drive, se elige una, se escribe la contraseña (Enter = la del `.env`) y se confirma escribiendo `RESTAURAR`. Antes de tocar nada descifra y comprueba el archivo; después hace una copia de lo actual, borra la base y hace `pg_restore` en una sola transacción. Lo restaurado recibe una versión nueva para la sincronización (Fase R). Probado en la Fase 1d con datos inventados y OneDrive, y en la Fase R (R.3) desde Google Drive y desde el pendrive real en el PC. Queda probar el pendrive en el Mac.
+Script **"Restaurar backup"**: enseña una lista numerada con las copias del pendrive y de Google Drive, se elige una, se escribe la contraseña (Enter = la del `.env`) y se confirma escribiendo `RESTAURAR`. Antes de tocar nada descifra y comprueba el archivo; después hace una copia de lo actual, borra la base y hace `pg_restore` en una sola transacción. Lo restaurado recibe una versión nueva para la sincronización (Fase R). Probado en la Fase 1d con datos inventados y OneDrive, en la Fase R (R.3) desde Google Drive y desde el pendrive real en el PC, y en la torre (R.7) desde su pendrive y desde Google Drive (bajando la copia con rclone). En la torre, el script es `bash scripts/linux/restaurar.sh`. Sobre una base vacía no hace copia previa.
 
 ### Avisos
 - **Google Drive:** cuenta de Google solo para Caudal, con verificación en dos pasos. Sustituye a OneDrive de la UdL, que se desactivará al acabar la carrera. Al ir cifrados, Google no puede leer los backups.
@@ -660,7 +682,7 @@ Script **"Restaurar backup"**: enseña una lista numerada con las copias del pen
 **Reglas obligatorias:**
 1. **Nunca subir datos reales a git ni pegarlos en conversaciones.** Ejemplos siempre inventados.
 2. `.gitignore` excluye `.env`, `pgdata/`, `backups/`, `*.dump`, `*.enc`, y `*.xlsx` / `*.xls` / `*.csv` **excepto** los de `samples/`.
-3. **Solo red local.** Nada de abrir puertos ni publicar la app.
+3. **Solo red local y Tailscale.** Nada de abrir puertos ni publicar la app. Desde la R.7 se entra de fuera de casa **solo por Tailscale**: red privada cifrada entre los dispositivos de la cuenta de Gerard, sin puertos abiertos. La cuenta con la que se entra en Tailscale tiene que tener la verificación en dos pasos: quien entre en ella podría añadir un dispositivo a la red. Nada de Funnel ni de compartir la máquina con otras cuentas.
 4. **Nada de IA externa con datos reales.** Si se usa IA, será un modelo **local** (por ejemplo, Ollama).
 5. **Mínimo de datos** (sección 8.3).
 6. **Argon2**, sesiones que caducan y bloqueo por intentos fallidos.
@@ -755,7 +777,8 @@ Script **"Restaurar backup"**: enseña una lista numerada con las copias del pen
   - **Riesgo aceptado:** si se cambia de equipo antes de que Google Drive suba el candado (uno o dos minutos), el otro equipo no sabe que hay algo nuevo. La pantalla de inicio enseña «Última copia: equipo, fecha y hora» para notarlo, y los conflictos nunca borran copias.
   - Se descartaron: una sola instancia (obliga a estar en un equipo), el PC como servidor con VPN (PC siempre encendido), un servidor en la nube (los datos saldrían de casa), OneDrive personal (una sola cuenta personal por equipo), iCloud (espacio compartido con el iPhone y app de Windows más floja) y Syncthing (necesita los dos equipos encendidos a la vez).
 - Además, la parte de Gerard de la **revisión final** (pendiente 11): backups y restauración reales, pendrive en WSL2 (pendiente 12), BD de pruebas fuera y desarrollo separado (pendiente 9), extractos reales de Wise (pendiente 10), categorización con datos reales y comparación de la cartera con los brokers.
-- **Hecho cuando:** Gerard usa Caudal con sus datos reales en los dos equipos y al cambiar de uno a otro ve lo último que hizo, y los criterios aplazados de su parte (1c, 1d, 2 y 3) están revisados.
+- **Cambio (2026-12-01): servidor en casa (R.7).** Gerard quiere entrar desde el **móvil fuera de casa** sin pagar nada, y eso necesita un equipo encendido que conteste. La instancia real pasa a una **torre vieja de casa con Debian 13**, siempre encendida, y se entra por **Tailscale** (sin abrir puertos) desde el PC, el Mac y el móvil. Con una sola base de datos ya no hace falta la sincronización de arriba: el Mac y el PC quedan para desarrollar. Se descartaron: el PC siempre encendido; el portátil Acer viejo (2 GB de RAM y disco soldados); un servidor en la nube (los datos saldrían de casa); GitHub Pages o Google Drive como «servidor» (solo guardan o sirven archivos; Pages además es público); y rehacer la app sin backend (reescribirlo todo, sincronizar tres copias, y los precios necesitarían servidor igualmente por CORS). Detalle en la sección 10 y en `docs/fases/FASE_R.md` (secciones 10 y 11).
+- **Hecho cuando:** Gerard usa Caudal con sus datos reales en la torre, desde el PC, el Mac y el móvil (también fuera de casa), y los criterios aplazados de su parte (1c, 1d, 2 y 3) están revisados. Lo de cambiar de equipo y ver lo último que hizo queda cubierto por tener una sola base.
 
 ### Fase 4: los padres
 - Importadores de **CaixaBank** y **Sabadell** + **asistente genérico**.
@@ -773,7 +796,7 @@ Script **"Restaurar backup"**: enseña una lista numerada con las copias del pen
 - Opcionales: etiquetas, notas, deshacer importación, tema oscuro y "solo largo plazo" en inversiones.
 
 ### Fase 6: migración a Mac
-El Mac ya está preparado para desarrollar desde el 2026-10-11 (sección 16.1). Queda pasarle la instancia real, si se decide (sección 16.2).
+El Mac ya está preparado para desarrollar desde el 2026-10-11 (sección 16.1). Desde la R.7 la instancia real está en la torre, así que pasarla al Mac (sección 16.2) ya no tiene sentido salvo que la torre se retire. Lo que queda del Mac es entrar por Tailscale (R.7d).
 
 ### Fase 7 (opcional): versión para el CV
 Instancia **separada** con datos **100 % inventados**, README público para GitHub, capturas, tests y CI. **Nunca** conectada a la real.
@@ -784,7 +807,7 @@ Instancia **separada** con datos **100 % inventados**, README público para GitH
 
 ### 16.1 Preparar el Mac para desarrollar (hecho el 2026-10-11)
 
-MacBook Air M5 (Apple Silicon). En el Mac se desarrolla con una instancia aparte y los ejemplos inventados; desde la Fase R tiene además una instancia real, sincronizada con el PC.
+MacBook Air M5 (Apple Silicon). En el Mac se desarrolla con una instancia aparte y los ejemplos inventados. Del 2026-11-05 al 2026-12-01 tuvo además una instancia real, sincronizada con el PC. Desde la R.7, la real está en la torre y el Mac entra por Tailscale.
 
 1. **Docker Desktop**, versión *Apple chip*; al abrirlo por primera vez, instalar Rosetta si lo pide y desactivar *"Start Docker Desktop when you sign in"*. Comprobar con `docker run hello-world`.
 2. **Git:** `xcode-select --install` y `git config --global user.name/user.email`.
@@ -825,6 +848,8 @@ Hay que tener en cuenta que el Mac es un portátil: los padres solo podrían ent
 | 10 | Al importar el primer extracto real de Wise, comprobar si aparecen tipos de fila que los ejemplos no tienen (intereses del fondo en fila propia, transferencias enviadas, conversiones). Si salen en errores o mal clasificados, pedir una fila de ejemplo inventada y añadir el caso | Primer uso real |
 | 11 | **Revisión final con datos reales** (decisión de la Fase 1c: primero se hace todo funcional y al final se prueba y se retoca lo que no guste). Criterios aplazados: **1c** → tras importar un mes real, todo lo que no sea Bizum queda categorizado (después de pasar una vez por Revisar). **1d** → ~~restauración completa desde el pendrive real y desde la nube en el PC; con el pendrive desconectado, aviso y la nube sigue; los cuatro `.bat` en el PC~~ (hecho en la Fase R, R.3; queda el pendrive en el Mac). **2** → con extractos reales, Movimientos y Patrimonio se parecen a la maqueta; los Bizum no salen como recurrentes; los umbrales de los avisos (1,5× la media y 30 €) y la ventana de recurrentes (62 días) son razonables. **3** → con las operaciones reales (formulario o plantilla), el valor de la cartera difiere menos del 1 % del de Trade Republic y Scalable el mismo día; la búsqueda, «Comprobar precio» y los índices de la comparativa (`EUNL.DE`, `SXR8.DE`, `XEON.DE`) funcionan con Yahoo real; Inversiones y Patrimonio se parecen a la maqueta | Lo de Gerard, en la **Fase R**; lo de los padres, antes del 1.0 |
 | 12 | ~~En Windows, comprobar que Docker Desktop (WSL2) monta el pendrive~~ → **no lo ve**: Docker Desktop no monta las unidades extraíbles (probado en el PC con el pendrive exFAT: monta una carpeta vacía). En Windows, la app guarda las copias del pendrive en `backups\pendrive` y los scripts las llevan al pendrive al abrir y al cerrar, y las traen antes de restaurar. En el Mac se sigue montando `/Volumes/Gerard` (sin probar todavía con el pendrive) | ✅ Resuelto en la Fase R (R.3) |
+| 13 | **Servidor en casa (R.7):** cuando la torre lleve unas semanas funcionando bien, borrar las instancias reales del PC (`C:\Users\gerar\Caudal`) y del Mac (`~/Caudal`), que están paradas y se guardan como red de seguridad. Antes, hacer una última copia de cada una y guardarla aparte | Unas semanas después del 2026-12-02 |
+| 14 | **Servidor en casa:** si la torre falla (es de 2014), el plan es montar otro equipo con `docs/fases/FASE_R.md` (sección 10.2) y restaurar el último backup del pendrive o de Google Drive. Revisar de vez en cuando con `estado.sh` que las copias y la subida a Drive siguen bien | Mantenimiento |
 
 ---
 
@@ -837,7 +862,7 @@ Hay que tener en cuenta que el Mac es un portátil: los padres solo podrían ent
 ## 19. Instrucciones para Claude en este proyecto
 
 - **Idioma:** español.
-- **Sistema:** se desarrolla sobre todo en **macOS** (Apple Silicon, zsh); todo debe funcionar también en **Windows** (las dos tienen instancia real desde la Fase R; scripts para los dos y rutas en `.env`). Los comandos, primero en zsh y, si cambian, en PowerShell.
+- **Sistema:** se desarrolla sobre todo en **macOS** (Apple Silicon, zsh); todo debe funcionar también en **Windows** (scripts para los dos y rutas en `.env`). Los comandos, primero en zsh y, si cambian, en PowerShell. Desde la R.7, la instancia real está en la torre (**Debian**, bash, por SSH): lo que se ejecute allí va en bash, y se actualiza con `scripts/linux/actualizar.sh`.
 - **Forma de trabajar:** una fase o bloque por conversación. Seguir `CLAUDE.md`, leer este documento al empezar y respetar sus decisiones. Si algo cambia, proponer la actualización de este documento.
 - **Entregables:** archivos completos, listos para usar, con **pasos exactos** para ejecutarlos. Sin TODOs ni plantillas a medias.
 - **Diseño:** seguir la maqueta (`maqueta/caudal-maqueta.html`) y el estilo de la sección 14.

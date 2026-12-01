@@ -2,6 +2,27 @@
 
 Aquí se apunta qué se hace en cada fase. El formato está en `CLAUDE.md` (sección 9).
 
+## [Sin publicar] · Fase R, R.7: servidor en casa (2026-12-02)
+### Añadido
+- **Servidor en casa:** la instancia real pasa a una torre vieja con **Debian 13**, siempre encendida, y se usa desde el PC, el Mac y el **móvil, también fuera de casa**, por **Tailscale** (sin abrir puertos).
+- `docker-compose.server.yml`: `restart: unless-stopped` para la app y la base. Solo lo carga la torre, con `COMPOSE_FILE` en su `.env`.
+- `scripts/linux/`, para la torre por SSH:
+  - `actualizar.sh`: backup → `git pull --ff-only` → build → arranca → comprueba.
+  - `restaurar.sh` y `restablecer.sh`.
+  - `estado.sh`: app, pendrive, carpeta de Drive, última subida a Drive, últimas copias y disco.
+- Apartado «Servidor de casa» en `.env.example`: `COMPOSE_FILE`, `DEVICE_NAME=torre`, `USB_BACKUP_DIR` y `CLOUD_DIR`.
+- Backups de la torre: pendrive `CAUDAL` (exFAT, montado por `/etc/fstab`) y Google Drive con **rclone** (permiso `drive.file`, carpeta `CaudalServidor`, temporizador de systemd cada 15 minutos, sin borrar nunca).
+- 3 tests nuevos (766 en total).
+- `docs/fases/FASE_R.md`: secciones 10 (montaje, uso y mantenimiento de la torre) y 11 (apuntes para aprender).
+### Cambiado
+- La sincronización entre el Mac y el PC deja de usarse con los datos reales. El código se conserva. El Mac y el PC quedan para desarrollar, y sus instancias reales, paradas, se guardan unas semanas (pendiente 13).
+- `DISENO.md` (secciones 1, 2, 10 a 13, 15 a 17 y 19), `CLAUDE.md` (secciones 2, 3, 7, 8 y regla 3: desde fuera, solo por Tailscale) y `README.md`, al modelo de servidor en casa.
+### Corregido
+- Restaurar sobre una base vacía (un servidor recién montado) fallaba con `relation "backup_log" does not exist` y no restauraba nada. Ahora, si la base no tiene el esquema, no hace copia previa.
+### Notas
+- Probado en la torre: restauración desde el pendrive y desde Google Drive, corte de luz (arranca sola) y `actualizar.sh` con un commit nuevo.
+- Queda la R.7d: Tailscale y la clave SSH en el Mac, y retirar su instancia real.
+
 ## [Sin publicar] · Fase 5, resto (2026-11-30)
 ### Añadido
 - **Sugerencias de categoría** en Revisar (`GET /api/transactions/suggestions`): un clasificador Naive Bayes, en Python puro y sin dependencias nuevas, aprende de los movimientos que cada usuario ya tiene categorizados y propone una categoría con su confianza («Parece Comida fuera · 87 %»), que se acepta con un clic. Solo sugiere si la confianza llega al 50 % y alguna palabra del concepto es conocida.

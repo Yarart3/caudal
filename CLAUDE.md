@@ -19,7 +19,7 @@
 ## 2. Con quién trabajas
 
 - **Gerard**, estudiante de 4º de Ingeniería Informática. Sabe programar; no hace falta explicar lo básico, pero sí **por qué** se elige cada cosa cuando no es obvio.
-- Desarrolla sobre todo en un **MacBook Air M5** (macOS, Apple Silicon, zsh). También tiene un portátil y el PC de casa con **Windows** (PowerShell); desde la Fase R hay instancia real, con los datos de verdad, **en el Mac y en el PC de casa**, sincronizadas por los backups en Google Drive. Todo tiene que funcionar en los dos sistemas.
+- Desarrolla sobre todo en un **MacBook Air M5** (macOS, Apple Silicon, zsh). También tiene un portátil y el PC de casa con **Windows** (PowerShell); en los dos se desarrolla, cada uno con su instancia de datos inventados. **Desde el 2026-12-02 (Fase R, R.7), la instancia real, con los datos de verdad, está en un servidor en casa**: una torre vieja con **Debian 13**, a la que se entra por **Tailscale** (`http://caudal:8080`, también desde el móvil fuera de casa) y se administra por SSH (`ssh gerard@caudal`). Todo tiene que funcionar en los tres sistemas.
 - Prefiere **archivos completos y comandos exactos para copiar y pegar**, paso a paso, en **español**.
 - Valora la **honestidad**: si algo es mala idea o tiene riesgos, díselo y propón una alternativa.
 - Los usuarios finales son **Gerard** y **sus padres** (que no son técnicos).
@@ -32,7 +32,7 @@
 | Backend | **Python 3.12** | FastAPI, SQLAlchemy 2 (estilo `Mapped[...]`), Alembic, Pydantic v2, openpyxl, python-multipart, argon2-cffi, httpx, cryptography, pytest, ruff (sin APScheduler: los backups y los precios periódicos usan hilos de la app) |
 | Frontend | **TypeScript** (`strict`) | React + Vite, React Router, ESLint + Prettier. Gráficos en CSS como la maqueta (sin Recharts: no hizo falta en la Fase 3) |
 | Base de datos | **SQL** | PostgreSQL 16 |
-| Infraestructura | YAML, Batch, PowerShell, Bash | Docker Compose, scripts `.bat` que llaman a un `.ps1` (Windows) y `.command` (Mac) |
+| Infraestructura | YAML, Batch, PowerShell, Bash | Docker Compose, scripts `.bat` que llaman a un `.ps1` (Windows), `.command` (Mac) y `.sh` para la torre (`scripts/linux/`, Debian); en la torre, systemd (`/etc/fstab`, temporizador de rclone) y Tailscale |
 
 - Usa las **versiones estables actuales** al empezar la Fase 1a y **fíjalas** (`pyproject.toml` + lock, `package.json` + `package-lock.json`, imágenes Docker con etiqueta concreta: `python:3.12-slim`, `postgres:16`, `node:<LTS>`). No uses versiones beta.
 - Si dudas de que una API de una librería exista en la versión fijada, dilo y propón cómo comprobarlo. **No inventes funciones.**
@@ -148,7 +148,7 @@ Si durante una fase conviene cambiar el contrato, se cambia y se actualiza esta 
 
 ## 7. Las fases, de principio a fin
 
-Orden obligatorio: **0 → 1a → 1b → 1c → 1d → 2 → 3 → R → 4 → 5 → 6 → 7**. La Fase R (puesta en marcha) se añadió el 2026-11-05: Gerard empieza a usar lo suyo, en el Mac y en el PC, antes de la parte de los padres. La Fase 6 (Mac) puede hacerse en cualquier momento después de la 1d; el Mac ya está preparado para desarrollar desde el 2026-10-11 (sección 16.1 de DISENO). La 7 es opcional. **Excepción (2026-11-26):** los extras de la Fase 5 que eligió Gerard y no dependen de los padres (notas, etiquetas, deshacer importación, exportar, tema oscuro y «solo largo plazo») se adelantan y se hacen mientras él completa la R.4 y la R.5 con sus datos. **Cambio (2026-11-30):** la Fase 4 queda en pausa (hecha la 4.1) hasta que lo de Gerard funcione con datos reales; mientras, se terminó el resto de la Fase 5 (sugerencias con Naive Bayes en lugar de Ollama, previsión y ganancias por año; la multidivisa, aplazada). La Fase 7 va cuando todo funcione.
+Orden obligatorio: **0 → 1a → 1b → 1c → 1d → 2 → 3 → R → 4 → 5 → 6 → 7**. La Fase R (puesta en marcha) se añadió el 2026-11-05: Gerard empieza a usar lo suyo, en el Mac y en el PC, antes de la parte de los padres. La Fase 6 (Mac) puede hacerse en cualquier momento después de la 1d; el Mac ya está preparado para desarrollar desde el 2026-10-11 (sección 16.1 de DISENO). La 7 es opcional. **Excepción (2026-11-26):** los extras de la Fase 5 que eligió Gerard y no dependen de los padres (notas, etiquetas, deshacer importación, exportar, tema oscuro y «solo largo plazo») se adelantan y se hacen mientras él completa la R.4 y la R.5 con sus datos. **Cambio (2026-11-30):** la Fase 4 queda en pausa (hecha la 4.1) hasta que lo de Gerard funcione con datos reales; mientras, se terminó el resto de la Fase 5 (sugerencias con Naive Bayes en lugar de Ollama, previsión y ganancias por año; la multidivisa, aplazada). La Fase 7 va cuando todo funcione. **Cambio (2026-12-01):** dentro de la Fase R se añade la **R.7, servidor en casa**: la instancia real pasa a una torre con Debian y se entra por Tailscale desde el PC, el Mac y el móvil. Se deja de usar la sincronización entre el Mac y el PC.
 
 ---
 
@@ -274,8 +274,9 @@ Orden obligatorio: **0 → 1a → 1b → 1c → 1d → 2 → 3 → R → 4 → 5
   4. **R.4 · Movimientos reales:** importar varios meses de imagin y Wise, pasar por Revisar y ajustar reglas (pendiente 10 y criterios de la 1c y la 2).
   5. **R.5 · Inversiones reales:** cuentas, productos y el historial con la plantilla; comparar con Trade Republic y Scalable el mismo día (criterio de la 3).
   6. **R.6 · Arreglos:** corregir lo que falle o moleste en el uso real, con tests y ejemplos inventados.
-- **Hecho cuando:** Gerard usa Caudal con sus datos reales en el Mac y en el PC, y al pasar de uno a otro ve lo último que hizo; se ha restaurado un backup real desde el pendrive y desde Google Drive; tras importar un mes, todo lo que no es Bizum queda categorizado; el valor de la cartera difiere menos del 1 % del de los brokers. Lo de los padres sigue en el pendiente 11.
-- **Mensaje para empezar:** `Empezamos la Fase R de Caudal (puesta en marcha en el Mac y en el PC, con sincronización por Google Drive). Sigue CLAUDE.md.`
+  7. **R.7 · Servidor en casa (2026-12-01):** la instancia real pasa a la torre (Debian 13, Docker, `docker-compose.server.yml`, `scripts/linux/`), con el pendrive `CAUDAL`, rclone a Google Drive (`CaudalServidor`) y acceso por Tailscale. Hecho el 2026-12-02 salvo el Mac (R.7d). Detalle en `docs/fases/FASE_R.md` (secciones 10 y 11). Desde aquí, la R.4 y la R.5 se hacen en `http://caudal:8080`.
+- **Hecho cuando:** Gerard usa Caudal con sus datos reales en la torre, desde el PC, el Mac y el móvil (también fuera de casa); se ha restaurado un backup real desde el pendrive y desde Google Drive; tras importar un mes, todo lo que no es Bizum queda categorizado; el valor de la cartera difiere menos del 1 % del de los brokers. Lo de los padres sigue en el pendiente 11.
+- **Mensaje para empezar:** `Seguimos con la Fase R de Caudal (servidor en casa con Tailscale; quedan la R.7d, la R.4, la R.5 y la R.6). Sigue CLAUDE.md.`
 
 ---
 
@@ -324,7 +325,8 @@ El proyecto se da por **terminado** (v1.0) cuando:
 - Si un banco cambia el formato del extracto: pedir un ejemplo inventado nuevo, ajustar el importador y añadir el test.
 - Si una fuente de precios deja de funcionar: cambiar de fuente sin tocar los cálculos (por eso `app/prices/` está aislado).
 - Revisar las dependencias cada pocos meses.
-- **Nube de los backups:** desde la Fase R, Google Drive (cuenta solo para Caudal). Si algún día se cambia de proveedor, basta con cambiar `CLOUD_DIR` en los `.env` y la etiqueta `LABELS` de `app/backup/service.py`, y copiar ahí los backups.
+- **Nube de los backups:** desde la Fase R, Google Drive (cuenta solo para Caudal). En la torre, rclone sube `/srv/caudal/nube` a `CaudalServidor`. Si algún día se cambia de proveedor, basta con cambiar el destino de rclone (o `CLOUD_DIR` en los `.env` del Mac y el PC) y la etiqueta `LABELS` de `app/backup/service.py`, y copiar ahí los backups.
+- **Servidor en casa:** actualizar tras cada push con `bash scripts/linux/actualizar.sh`; mirar de vez en cuando `bash scripts/linux/estado.sh`. Si la torre falla, rehacerla con `docs/fases/FASE_R.md` (sección 10.2) y restaurar el último backup.
 
 ## 9. Formato de CHANGELOG.md
 
@@ -346,7 +348,7 @@ Versiones: Fase 0 = `0.0.1`, Fase 1a = `0.1.0`, 1b = `0.2.0`, 1c = `0.3.0`, 1d =
 
 1. **No pidas ni uses datos reales.** Si Gerard pega datos reales, avísale y no los reutilices. Los ejemplos, siempre inventados.
 2. **No inventes formatos** de bancos ni de brokers: pide un ejemplo.
-3. **Nunca** expongas la app a internet ni sugieras abrir puertos.
+3. **Nunca** expongas la app a internet ni sugieras abrir puertos. Desde fuera de casa se entra **solo por Tailscale** (red privada entre los dispositivos de Gerard; nada de Funnel ni de compartir la máquina con otras cuentas).
 4. **Nunca** envíes datos financieros a APIs externas (tampoco a IAs). Para los precios, solo identificadores.
 5. **Nunca `float`** para el dinero.
 6. **Cada consulta filtra por usuario.** Todo endpoint nuevo lleva su test de aislamiento.
