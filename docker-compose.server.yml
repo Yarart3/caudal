@@ -1,0 +1,14 @@
+# Caudal en el servidor de casa (la torre con Debian). Se suma a docker-compose.yml.
+# No se usa a mano: el .env del servidor lleva
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.server.yml
+# y así cualquier «docker compose …» en la torre carga los dos archivos.
+#
+# Diferencia con el Mac y el PC: la app y la base arrancan solas al encender la torre (tras un
+# reinicio o un corte de luz), sin scripts ni Docker Desktop. «docker compose down» las para
+# hasta el siguiente «up».
+services:
+  db:
+    restart: unless-stopped
+
+  app:
+    restart: unless-stopped
