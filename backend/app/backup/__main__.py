@@ -12,6 +12,8 @@ import getpass
 import sys
 from pathlib import Path
 
+from sqlalchemy import Engine, inspect
+
 from app.backup.crypto import BackupDecryptError
 from app.backup.restore import (
     BackupFile,
@@ -104,6 +106,26 @@ def cmd_restore() -> int:
         return 1
 
 
+def database_is_empty(db_engine: Engine) -> bool:
+    """Base sin el esquema de Caudal: nunca se le han aplicado las migraciones."""
+    return not inspect(db_engine).has_table("alembic_version")
+
+
+def _backup_before_restore() -> bool:
+    """Copia de lo que hay ahora, por si el backup elegido no era el bueno. Devuelve si se
+    puede seguir: con la copia hecha o, si ha fallado, porque el usuario lo confirma."""
+    print("Haciendo antes una copia de los datos actuales…")
+    try:
+        before = run_backup("pre_restore")
+        if before.ok:
+            print(f"  Copia previa: {before.filename}")
+            return True
+    except BackupError as error:
+        print(f"  {error}")
+    answer = _ask("No se ha podido hacer la copia previa. ¿Seguir igualmente? (s/N): ")
+    return answer.lower() == "s"
+
+
 def _confirm_and_restore(chosen: BackupFile, dump: Path, settings: Settings) -> int:
     print(
         f"\nSe BORRARÁN todos los datos actuales de Caudal y se cambiarán por {chosen.path.name}."
@@ -112,21 +134,13 @@ def _confirm_and_restore(chosen: BackupFile, dump: Path, settings: Settings) -> 
         print("Cancelado. No se ha tocado nada.")
         return 2
 
-    # Copia de lo que hay ahora, por si el backup elegido no era el bueno
-    print("Haciendo antes una copia de los datos actuales…")
-    try:
-        before = run_backup("pre_restore")
-        saved = before.ok
-        if saved:
-            print(f"  Copia previa: {before.filename}")
-    except BackupError as error:
-        print(f"  {error}")
-        saved = False
-    if not saved:
-        answer = _ask("No se ha podido hacer la copia previa. ¿Seguir igualmente? (s/N): ")
-        if answer.lower() != "s":
-            print("Cancelado. No se ha tocado nada.")
-            return 2
+    if database_is_empty(engine):
+        # Caudal no ha arrancado nunca aquí (por ejemplo, un servidor recién montado): no hay
+        # datos que guardar, y sin tablas la copia previa fallaría al apuntarse en backup_log.
+        print("La base está vacía (Caudal no ha arrancado nunca aquí): no hace falta copia previa.")
+    elif not _backup_before_restore():
+        print("Cancelado. No se ha tocado nada.")
+        return 2
 
     engine.dispose()  # cierra las conexiones de este proceso antes de borrar la base
     print("Restaurando…")

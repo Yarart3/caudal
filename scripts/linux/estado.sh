@@ -57,7 +57,8 @@ fi
 if app_en_marcha; then
   echo
   echo "  Últimos backups:"
-  docker compose exec -T app python -m app.backup list 2>/dev/null | tail -n 8
+  # La lista va de la más reciente a la más antigua
+  docker compose exec -T app python -m app.backup list 2>/dev/null | head -n 8
 fi
 
 echo
