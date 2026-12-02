@@ -53,6 +53,17 @@ export function InvestmentsPage() {
   // «Solo largo plazo» (Fase 5), en la URL (?largo=1) para que se mantenga al recargar
   const [params, setParams] = useSearchParams();
   const longTerm = params.get('largo') === '1';
+  // «+» → «Añadir compra / venta» desde cualquier pestaña del móvil llega con ?operacion=nueva
+  const wantsOperation = params.get('operacion') === 'nueva';
+  const clearOperationParam = () =>
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.delete('operacion');
+        return next;
+      },
+      { replace: true },
+    );
   const setLongTerm = (on: boolean) =>
     setParams(
       (current) => {
@@ -121,7 +132,7 @@ export function InvestmentsPage() {
   }
 
   return (
-    <AppShell title="Inversiones" current="Inversiones" tabs>
+    <AppShell title="Inversiones" current="Inversiones" printable>
       {message && (
         <p className="ok" role="status">
           {message}
@@ -226,6 +237,23 @@ export function InvestmentsPage() {
           onClose={() => setDialog(null)}
           onFinished={(text) => finish(text)}
         />
+      )}
+      {wantsOperation && dialog === null && data && data.products.length > 0 && (
+        <OperationDialog
+          mode={{ kind: 'new' }}
+          accounts={data.accounts}
+          products={data.products}
+          onClose={clearOperationParam}
+          onFinished={(text) => {
+            clearOperationParam();
+            finish(text);
+          }}
+        />
+      )}
+      {wantsOperation && data && data.products.length === 0 && (
+        <p className="note" role="status">
+          Para apuntar una compra, añade antes tu cuenta de inversión y el producto (más abajo).
+        </p>
       )}
     </AppShell>
   );

@@ -39,6 +39,7 @@
   --note-bg: #fff8e6;
   --note-line: #f0dda8;
   --note-ink: #5c4a12;
+  --nav-bg: rgb(255 255 255 / 92%);
 }
 
 /* Tema oscuro (Fase 5): automático según el sistema, o elegido en Ajustes → Apariencia
@@ -82,6 +83,7 @@
     --note-bg: #2e2914;
     --note-line: #4a411d;
     --note-ink: #e8d9a0;
+    --nav-bg: rgb(23 27 32 / 92%);
   }
 }
 
@@ -122,6 +124,7 @@
   --note-bg: #2e2914;
   --note-line: #4a411d;
   --note-ink: #e8d9a0;
+  --nav-bg: rgb(23 27 32 / 92%);
 }
 
 * {
@@ -481,33 +484,6 @@ p {
   max-width: 640px;
 }
 
-@media (max-width: 760px) {
-  .shell {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-  }
-
-  .side {
-    position: static;
-    height: auto;
-    flex-direction: row;
-    align-items: center;
-    overflow-x: auto;
-  }
-
-  .sidenav {
-    flex-direction: row;
-  }
-
-  .sidefoot {
-    display: none;
-  }
-
-  .content {
-    padding: 20px 16px 40px;
-  }
-}
-
 /* --- Importar extracto y movimiento manual (Fase 1b, parte 1.5; como en la maqueta) --- */
 .panel {
   padding: 20px;
@@ -690,33 +666,6 @@ td {
   padding: 1px 7px;
   min-width: 20px;
   text-align: center;
-}
-
-.tabs {
-  display: flex;
-  gap: 4px;
-  background: var(--tabs-bg);
-  padding: 4px;
-  border-radius: 12px;
-  align-self: flex-start;
-  flex-wrap: wrap;
-}
-
-.tabs button {
-  border: 0;
-  cursor: pointer;
-  font-weight: 700;
-  font-size: 15px;
-  padding: 10px 18px;
-  min-height: 44px;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--neutral);
-}
-
-.tabs button.on {
-  background: var(--card);
-  color: var(--ink);
 }
 
 /* Etiquetas de los movimientos (Fase 5) */
@@ -1159,10 +1108,6 @@ button.tag {
 }
 
 @media (max-width: 760px) {
-  .k4 {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   /* Que quepan los 12 meses sin desplazarse (y se vea el mes elegido, que es el último) */
   .bars {
     gap: 4px !important;
@@ -1361,4 +1306,230 @@ button.tag {
     color: inherit;
     text-decoration: none;
   }
+}
+
+/* --- Móvil (R.6): cabecera mínima, barra de abajo con «+» y hojas que suben desde abajo --- */
+.page-title {
+  font-size: 30px;
+}
+
+@media (min-width: 761px) {
+  .mob-only {
+    display: none !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .side,
+  .desk-only {
+    display: none !important;
+  }
+
+  .content {
+    padding: calc(14px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px))
+      calc(100px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+    gap: 14px;
+  }
+
+  .top {
+    flex-wrap: nowrap;
+  }
+
+  .page-title {
+    font-size: 26px;
+  }
+
+  .me-btn {
+    width: 38px;
+    height: 38px;
+    font-size: 15px;
+    border: 0;
+    cursor: pointer;
+  }
+
+  .bottomnav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: center;
+    background: var(--nav-bg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid var(--line);
+    padding: 6px max(6px, env(safe-area-inset-right, 0px))
+      calc(8px + env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px));
+  }
+
+  .bottomnav .tab {
+    border: 0;
+    background: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    padding: 6px 0;
+    min-height: 52px;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .bottomnav .tab svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .bottomnav .tab.on {
+    color: var(--accent);
+  }
+
+  .tab-count {
+    position: absolute;
+    top: 2px;
+    left: calc(50% + 6px);
+    background: var(--exp);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 800;
+    border-radius: 99px;
+    padding: 1px 6px;
+  }
+
+  .plus {
+    justify-self: center;
+    width: 54px;
+    height: 54px;
+    border-radius: 18px;
+    border: 0;
+    background: var(--accent);
+    color: #fff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .plus svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  /* Una cifra grande y el resto de dos en dos */
+  .k4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .k4 > :first-child {
+    grid-column: span 2;
+  }
+
+  .k4 > :first-child .kpi-value {
+    font-size: 36px;
+  }
+
+  .k4 > :not(:first-child) {
+    padding: 12px 14px;
+    gap: 4px;
+  }
+
+  .k4 > :not(:first-child) .kpi-value {
+    font-size: 20px;
+  }
+
+  .k4 > :not(:first-child) .kpi-hint {
+    font-size: 12px;
+  }
+
+  .k4 > :nth-child(even):last-child {
+    grid-column: span 2;
+  }
+
+  /* Las ventanas suben desde abajo, a todo lo ancho */
+  dialog.modal {
+    margin: auto 0 0;
+    width: 100vw;
+    max-width: 100vw;
+    max-height: 90vh;
+    border-radius: 20px 20px 0 0;
+    border-bottom: 0;
+    padding: 18px max(16px, env(safe-area-inset-right, 0px))
+      calc(18px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  }
+}
+
+/* Hoja «Añadir» del botón «+» */
+.add-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.act {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  border-radius: 14px;
+  padding: 12px 16px;
+  min-height: 64px;
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.act strong {
+  font-size: 15px;
+}
+
+.act span {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Pestaña «Más» */
+.more-user {
+  flex-direction: row;
+  align-items: center;
+}
+
+.more-links {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 16px;
+}
+
+.more-links button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  border-top: 1px solid var(--soft);
+  background: none;
+  color: var(--ink);
+  min-height: 56px;
+  text-align: left;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.more-links button:first-child {
+  border-top: 0;
+}
+
+.more-links .muted {
+  font-size: 13px;
 }

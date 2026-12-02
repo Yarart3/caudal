@@ -2,7 +2,19 @@
 
 Aquí se apunta qué se hace en cada fase. El formato está en `CLAUDE.md` (sección 9).
 
-## [Sin publicar] · Fase R, R.7: servidor en casa (2026-12-02)
+## [Sin publicar] · Fase R, R.6a: Caudal en el móvil (2026-12-02)
+### Añadido
+- Prototipo móvil con datos inventados: `maqueta/caudal-movil.html`.
+- **En el móvil** (hasta 760 px de ancho): barra de abajo con Patrimonio, Movimientos (con los pendientes de revisar), **+**, Inversiones y Más; cabecera con el título y tu inicial; las ventanas suben desde abajo a todo lo ancho; una cifra grande y el resto de dos en dos.
+- Botón **+**: importar extracto, añadir movimiento (`/movimientos?nuevo=1`) o añadir compra / venta (`/inversiones?operacion=nueva`).
+- Pestaña **Más** (`/mas`): usuario, estado de las copias, revisar, importar, ajustes y cerrar sesión.
+- Al añadirla a la pantalla de inicio del iPhone se abre como una app, sin las barras de Safari.
+### Cambiado
+- En el ordenador desaparecen las pestañas de arriba: la navegación queda solo en la barra lateral.
+- El mes elegido (`?mes=`) se mantiene al cambiar de pestaña.
+- El recuadro de la barra lateral dice «Solo en tu casa» en lugar de «Solo en este ordenador».
+
+
 ### Añadido
 - **Servidor en casa:** la instancia real pasa a una torre vieja con **Debian 13**, siempre encendida, y se usa desde el PC, el Mac y el **móvil, también fuera de casa**, por **Tailscale** (sin abrir puertos).
 - `docker-compose.server.yml`: `restart: unless-stopped` para la app y la base. Solo lo carga la torre, con `COMPOSE_FILE` en su `.env`.

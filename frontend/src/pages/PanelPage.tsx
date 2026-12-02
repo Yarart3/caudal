@@ -20,7 +20,7 @@ export function PanelPage() {
   const { data, error } = useDashboard(loadNetWorth, month);
 
   return (
-    <AppShell title="Patrimonio" current="Patrimonio" tabs>
+    <AppShell title="Patrimonio" current="Patrimonio" printable>
       {error && (
         <p className="err" role="alert">
           {error}

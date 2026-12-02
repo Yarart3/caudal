@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import {
   api,
   errorMessage,
@@ -68,6 +68,23 @@ export function MovementsPage() {
   const [reload, setReload] = useState(0);
   const [moreBusy, setMoreBusy] = useState(false);
   const [editing, setEditing] = useState<Editing>(null);
+  // «+» → «Añadir movimiento» desde cualquier pestaña del móvil llega con ?nuevo=1
+  const [params, setParams] = useSearchParams();
+  const wantsNew = params.get('nuevo') === '1' && (lookups?.accounts.length ?? 0) > 0;
+  const dialog: Editing = editing ?? (wantsNew ? 'new' : null);
+  function closeDialog() {
+    setEditing(null);
+    if (params.has('nuevo')) {
+      setParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          next.delete('nuevo');
+          return next;
+        },
+        { replace: true },
+      );
+    }
+  }
   const [message, setMessage] = useState<string | null>(null);
   const [reviewCount, setReviewCount] = useState(0);
   const [tags, setTags] = useState<TagCount[]>([]);
@@ -136,7 +153,7 @@ export function MovementsPage() {
   const set = (changes: Partial<Filters>) => setFilters((f) => ({ ...f, ...changes }));
 
   return (
-    <AppShell title="Movimientos" current="Movimientos" tabs>
+    <AppShell title="Movimientos" current="Movimientos" printable>
       {(error || lookupError) && (
         <p className="err" role="alert">
           {error ?? lookupError}
@@ -379,14 +396,14 @@ export function MovementsPage() {
         )}
       </section>
 
-      {editing !== null && lookups && (
+      {dialog !== null && lookups && (
         <TransactionDialog
-          tx={editing === 'new' ? null : editing}
+          tx={dialog === 'new' ? null : dialog}
           accounts={lookups.accounts}
           categories={lookups.categories}
-          onClose={() => setEditing(null)}
+          onClose={closeDialog}
           onFinished={(text) => {
-            setEditing(null);
+            closeDialog();
             setMessage(text);
           }}
         />

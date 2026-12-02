@@ -5,6 +5,7 @@ import { RequireAuth } from './auth/RequireAuth';
 import { ImportPage } from './pages/ImportPage';
 import { InvestmentsPage } from './pages/InvestmentsPage';
 import { LoginPage } from './pages/LoginPage';
+import { MorePage } from './pages/MorePage';
 import { MovementsPage } from './pages/MovementsPage';
 import { PanelPage } from './pages/PanelPage';
 import { ReviewPage } from './pages/ReviewPage';
@@ -20,6 +21,7 @@ const PRIVATE: { path: string; element: ReactNode }[] = [
   { path: '/movimientos/revisar', element: <ReviewPage /> },
   { path: '/inversiones', element: <InvestmentsPage /> },
   { path: '/ajustes', element: <SettingsPage /> },
+  { path: '/mas', element: <MorePage /> },
 ];
 
 export default function App() {

@@ -1,12 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router';
-import { api } from './api';
+import { useNavigate, useSearchParams } from 'react-router';
 import { useAuth } from './auth/AuthContext';
 import { BackupIndicator } from './components/BackupIndicator';
-import { onDataChanged } from './events';
+import { Modal } from './components/Modal';
+import { useReviewCount } from './hooks/useReviewCount';
 import { Logo } from './Logo';
 
-export type Section = 'Patrimonio' | 'Movimientos' | 'Inversiones' | 'Ajustes';
+export type Section = 'Patrimonio' | 'Movimientos' | 'Inversiones' | 'Ajustes' | 'Más';
 
 const SECTIONS: { name: Section; path: string }[] = [
   { name: 'Patrimonio', path: '/patrimonio' },
@@ -14,46 +14,43 @@ const SECTIONS: { name: Section; path: string }[] = [
   { name: 'Inversiones', path: '/inversiones' },
   { name: 'Ajustes', path: '/ajustes' },
 ];
-// Las tres pestañas de la maqueta (Ajustes solo está en la barra lateral)
-const TABS = SECTIONS.slice(0, 3);
 
-/** Cuántos movimientos quedan por revisar. Se actualiza cuando cambian los datos. */
-function useReviewCount(): number | null {
-  const [count, setCount] = useState<number | null>(null);
-  useEffect(() => {
-    let alive = true;
-    const load = () => {
-      api
-        .transactions({ status: 'review', limit: 0 })
-        .then((page) => alive && setCount(page.total))
-        .catch(() => undefined); // el contador no es imprescindible
-    };
-    load();
-    const off = onDataChanged(load);
-    return () => {
-      alive = false;
-      off();
-    };
-  }, []);
-  return count;
+/**
+ * Lleva el mes elegido (`?mes=`) de una pestaña a otra: si miras octubre en Patrimonio y pasas
+ * a Movimientos, sigues en octubre (R.6). Inversiones no lo usa, pero lo conserva para la vuelta.
+ */
+function useWithMonth(): (path: string) => string {
+  const [params] = useSearchParams();
+  const month = params.get('mes');
+  return (path) => (month ? `${path}?mes=${encodeURIComponent(month)}` : path);
 }
 
-/** Marco de las pantallas con sesión: barra lateral, cabecera, pestañas y usuario (maqueta). */
+/** Añade un parámetro a una ruta que puede tener ya `?mes=` */
+function withParam(path: string, param: string): string {
+  return path + (path.includes('?') ? '&' : '?') + param;
+}
+
+/**
+ * Marco de las pantallas con sesión. En el ordenador, barra lateral y cabecera con el usuario;
+ * en el móvil (≤ 760 px), cabecera mínima y barra de abajo con el botón «+» (R.6).
+ */
 export function AppShell({
   title,
   current,
-  tabs = false,
+  printable = false,
   children,
 }: {
   title: string;
   current: Section;
-  /** Muestra las pestañas Patrimonio · Movimientos · Inversiones debajo del título */
-  tabs?: boolean;
+  /** Muestra «Imprimir / PDF» (solo en el ordenador) */
+  printable?: boolean;
   children: ReactNode;
 }) {
   const { user, logout, checkSession } = useAuth();
   const navigate = useNavigate();
+  const withMonth = useWithMonth();
   const [leaving, setLeaving] = useState(false);
+  const [adding, setAdding] = useState(false);
   const reviewCount = useReviewCount();
 
   // Al volver a la pestaña, comprueba si la sesión ha caducado mientras tanto
@@ -73,6 +70,13 @@ export function AppShell({
     navigate('/entrar', { replace: true });
   }
 
+  function add(path: string) {
+    setAdding(false);
+    navigate(path);
+  }
+
+  const pending = reviewCount ?? 0;
+
   return (
     <div className="shell">
       <aside className="side no-print">
@@ -85,19 +89,19 @@ export function AppShell({
         <nav className="sidenav" aria-label="Secciones">
           {SECTIONS.map(({ name, path }) => {
             const on = name === current;
-            const pending = name === 'Movimientos' && reviewCount ? reviewCount : 0;
+            const count = name === 'Movimientos' ? pending : 0;
             return (
               <button
                 key={name}
                 type="button"
                 className={on ? 'on' : undefined}
                 aria-current={on ? 'page' : undefined}
-                onClick={() => navigate(path)}
+                onClick={() => navigate(withMonth(path))}
               >
                 {name}
-                {pending > 0 && (
-                  <span className="count" title={`${pending} por revisar`}>
-                    {pending}
+                {count > 0 && (
+                  <span className="count" title={`${count} por revisar`}>
+                    {count}
                     <span className="sr-only"> por revisar</span>
                   </span>
                 )}
@@ -106,24 +110,24 @@ export function AppShell({
           })}
         </nav>
         <div className="sidefoot">
-          <strong style={{ color: '#fff' }}>Solo en este ordenador</strong>
-          <span>Tus datos no salen de casa.</span>
+          <strong style={{ color: '#fff' }}>Solo en tu casa</strong>
+          <span>Tus datos no salen de tu servidor.</span>
         </div>
       </aside>
 
       <main className="content">
-        <header className="between">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <h1 style={{ fontSize: 30 }}>{title}</h1>
-            <span className="no-print">
+        <header className="between top">
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
+            <h1 className="page-title">{title}</h1>
+            <span className="no-print desk-only">
               <BackupIndicator />
             </span>
             <span className="print-only muted" style={{ fontSize: 13 }}>
               Caudal · {user.display_name} · {new Date().toLocaleDateString('es-ES')}
             </span>
           </div>
-          <div className="row no-print" style={{ flexWrap: 'wrap', gap: 12 }}>
-            {tabs && (
+          <div className="row no-print desk-only" style={{ flexWrap: 'wrap', gap: 12 }}>
+            {printable && (
               <button
                 type="button"
                 className="btn"
@@ -154,24 +158,140 @@ export function AppShell({
               </button>
             </div>
           </div>
+          <button
+            type="button"
+            className="avatar mob-only no-print me-btn"
+            style={{ background: user.color }}
+            onClick={() => navigate(withMonth('/mas'))}
+            aria-label={`${user.display_name}: copias de seguridad, ajustes y cerrar sesión`}
+          >
+            {user.initial}
+          </button>
         </header>
-        {tabs && (
-          <div className="tabs no-print" role="group" aria-label="Pestañas">
-            {TABS.map(({ name, path }) => (
-              <button
-                key={name}
-                type="button"
-                className={name === current ? 'on' : undefined}
-                aria-pressed={name === current}
-                onClick={() => name !== current && navigate(path)}
-              >
-                {name}
-              </button>
-            ))}
-          </div>
-        )}
         {children}
       </main>
+
+      <nav className="bottomnav mob-only no-print" aria-label="Secciones">
+        <TabButton
+          label="Patrimonio"
+          on={current === 'Patrimonio'}
+          onClick={() => navigate(withMonth('/patrimonio'))}
+          icon={
+            <>
+              <path d="M3 17l6-6 4 4 8-8" />
+              <path d="M15 7h6v6" />
+            </>
+          }
+        />
+        <TabButton
+          label="Movimientos"
+          on={current === 'Movimientos'}
+          count={pending}
+          onClick={() => navigate(withMonth('/movimientos'))}
+          icon={
+            <>
+              <path d="M7 4v16M3 16l4 4 4-4" />
+              <path d="M17 20V4M13 8l4-4 4 4" />
+            </>
+          }
+        />
+        <button
+          type="button"
+          className="plus"
+          onClick={() => setAdding(true)}
+          aria-label="Añadir: importar extracto, movimiento o compra / venta"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6">
+            <path d="M12 5v14M5 12h14" strokeLinecap="round" />
+          </svg>
+        </button>
+        <TabButton
+          label="Inversiones"
+          on={current === 'Inversiones'}
+          onClick={() => navigate(withMonth('/inversiones'))}
+          icon={
+            <>
+              <path d="M12 3a9 9 0 1 0 9 9h-9z" />
+              <path d="M15 3.5A9 9 0 0 1 20.5 9H15z" />
+            </>
+          }
+        />
+        <TabButton
+          label="Más"
+          on={current === 'Más' || current === 'Ajustes'}
+          onClick={() => navigate(withMonth('/mas'))}
+          icon={<path d="M4 7h16M4 12h16M4 17h16" />}
+        />
+      </nav>
+
+      {adding && (
+        <Modal title="Añadir" onClose={() => setAdding(false)}>
+          <div className="add-actions">
+            <button type="button" className="act" onClick={() => add('/movimientos/importar')}>
+              <strong>Importar extracto</strong>
+              <span>Excel de tu banco</span>
+            </button>
+            <button
+              type="button"
+              className="act"
+              onClick={() => add(withParam(withMonth('/movimientos'), 'nuevo=1'))}
+            >
+              <strong>Añadir movimiento</strong>
+              <span>Un gasto o un ingreso a mano</span>
+            </button>
+            <button
+              type="button"
+              className="act"
+              onClick={() => add('/inversiones?operacion=nueva')}
+            >
+              <strong>Añadir compra / venta</strong>
+              <span>Una operación en tu cuenta de inversión</span>
+            </button>
+          </div>
+        </Modal>
+      )}
     </div>
+  );
+}
+
+function TabButton({
+  label,
+  on,
+  count = 0,
+  onClick,
+  icon,
+}: {
+  label: string;
+  on: boolean;
+  count?: number;
+  onClick: () => void;
+  icon: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      className={on ? 'tab on' : 'tab'}
+      aria-current={on ? 'page' : undefined}
+      onClick={onClick}
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        {icon}
+      </svg>
+      {label}
+      {count > 0 && (
+        <span className="tab-count">
+          {count}
+          <span className="sr-only"> por revisar</span>
+        </span>
+      )}
+    </button>
   );
 }
