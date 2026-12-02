@@ -190,7 +190,8 @@ h1, h2, h3 { margin: 0; font-family: var(--font-num); text-wrap: balance; }
     <div class="app">
       <header class="top">
         <h1 id="title">Patrimonio</h1>
-        <button class="month" id="monthBtn" type="button" aria-label="Cambiar de mes">nov 2026
+        <span class="pill neutral" id="priceTime" hidden>Precios de hoy 09:40</span>
+        <button class="month" id="monthBtn" type="button" aria-label="Cambiar de mes"><span id="monthLabel">nov 2026</span>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>
         <button class="me" id="meBtn" type="button" aria-label="Tu cuenta y copias">G</button>
       </header>
@@ -199,24 +200,24 @@ h1, h2, h3 { margin: 0; font-family: var(--font-num); text-wrap: balance; }
         <!-- PATRIMONIO -->
         <section class="screen" data-screen="patrimonio">
           <div class="hero">
-            <span class="label">Patrimonio neto</span>
-            <span class="big num">48.320 €</span>
-            <span class="delta"><span class="pill good">+1.210 € (+2,6 %)</span><span class="muted">vs octubre</span></span>
+            <span class="label" id="netLabel">Patrimonio neto</span>
+            <span class="big num" id="netBig">48.320 €</span>
+            <span class="delta" id="netDelta"></span>
           </div>
           <div class="card" style="padding:12px 12px 8px">
             <svg class="spark" viewBox="0 0 340 86" preserveAspectRatio="none" aria-label="Evolución del patrimonio en 12 meses" id="spark"></svg>
             <div class="legend muted" style="font-size:11px"><span>dic 2025</span><span>nov 2026</span></div>
           </div>
           <div class="card">
-            <div class="split"><div style="width:30.8%;background:var(--liq)"></div><div style="width:69.2%;background:var(--inv)"></div></div>
+            <div class="split"><div id="liqBar" style="background:var(--liq)"></div><div id="invBar" style="background:var(--inv)"></div></div>
             <div class="legend">
-              <div><span class="muted"><i class="dot" style="background:var(--liq)"></i>Liquidez</span><strong class="num">14.870 €</strong></div>
-              <div style="text-align:right"><span class="muted"><i class="dot" style="background:var(--inv)"></i>Inversiones</span><strong class="num">33.450 €</strong></div>
+              <div><span class="muted"><i class="dot" style="background:var(--liq)"></i>Liquidez</span><strong class="num" id="liqV"></strong></div>
+              <div style="text-align:right"><span class="muted"><i class="dot" style="background:var(--inv)"></i>Inversiones</span><strong class="num" id="invV"></strong></div>
             </div>
           </div>
           <div class="mini">
-            <div class="card"><span class="k">Ahorro del mes</span><span class="v num pos">+640 €</span></div>
-            <div class="card"><span class="k">Tasa de ahorro</span><span class="v num">34,6 %</span></div>
+            <div class="card"><span class="k">Ahorro del mes</span><span class="v num" id="saveV"></span></div>
+            <div class="card"><span class="k">Tasa de ahorro</span><span class="v num" id="rateV"></span></div>
           </div>
           <div class="card">
             <div class="card-head"><h2>Por entidad</h2></div>
@@ -224,8 +225,8 @@ h1, h2, h3 { margin: 0; font-family: var(--font-num); text-wrap: balance; }
           </div>
           <div class="card">
             <div class="card-head"><h2>Objetivo</h2><span class="muted num" style="font-size:13px">60.000 €</span></div>
-            <div class="bar"><div style="width:80.5%;background:var(--accent)"></div></div>
-            <div class="legend"><span class="muted">80,5 % conseguido</span><strong class="num">faltan 11.680 €</strong></div>
+            <div class="bar"><div id="goalBar" style="background:var(--accent)"></div></div>
+            <div class="legend"><span class="muted" id="goalPct"></span><strong class="num" id="goalLeft"></strong></div>
           </div>
           <div class="card">
             <div class="card-head"><h2>Reparto por tipo</h2></div>
@@ -241,8 +242,8 @@ h1, h2, h3 { margin: 0; font-family: var(--font-num); text-wrap: balance; }
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
           </button>
           <div class="mini">
-            <div class="card"><span class="k">Ingresos</span><span class="v num pos">+1.850 €</span></div>
-            <div class="card"><span class="k">Gastos</span><span class="v num">−1.210 €</span></div>
+            <div class="card"><span class="k">Ingresos</span><span class="v num pos" id="incV"></span></div>
+            <div class="card"><span class="k">Gastos</span><span class="v num" id="expV"></span></div>
           </div>
           <div class="card">
             <div class="card-head"><h2>Últimos 6 meses</h2><span class="muted" style="font-size:12px"><i class="dot" style="background:var(--accent)"></i>ingresos <i class="dot" style="background:var(--exp);margin-left:8px"></i>gastos</span></div>
@@ -322,6 +323,7 @@ h1, h2, h3 { margin: 0; font-family: var(--font-num); text-wrap: balance; }
       <li><strong>Una cifra grande por pestaña</strong> y el resto en tarjetas de dos en dos, en vez de cuatro indicadores uno debajo de otro.</li>
       <li><strong>Movimientos como lista</strong> agrupada por día, en lugar de una tabla que no cabe. Filtros como chips que se deslizan.</li>
       <li><strong>Revisar uno a uno</strong> en una hoja que sube desde abajo, con la sugerencia ya marcada.</li>
+      <li><strong>Un solo mes para todo:</strong> si eliges octubre arriba, Patrimonio y Movimientos pasan a octubre y siguen así al cambiar de pestaña. Inversiones no tiene mes (usa los precios de hoy), así que ahí el botón se cambia por la hora de los precios.</li>
       <li><strong>Gráficos más cortos:</strong> 6 meses en Movimientos en vez de 12.</li>
       <li>En el ordenador <strong>no cambia nada</strong>: esto solo se aplica por debajo de unos 760 px de ancho.</li>
     </ul>
@@ -390,40 +392,105 @@ h1, h2, h3 { margin: 0; font-family: var(--font-num); text-wrap: balance; }
   const contrib = [300, 300, 350, 300, 300, 400, 300, 350, 300, 400, 350, 350];
   const bench = [['Tu cartera', 33450, null], ['Todo en IWDA', 33120, -330], ['Todo en SXR8', 34010, 560], ['Todo en XEON', 30720, -2730]];
 
+  // ---------- Mes elegido (compartido por Patrimonio y Movimientos) ----------
+  const MONTHS = [
+    { k: 'jun', long: 'junio', prev: 'mayo' }, { k: 'jul', long: 'julio', prev: 'junio' },
+    { k: 'ago', long: 'agosto', prev: 'julio' }, { k: 'sep', long: 'septiembre', prev: 'agosto' },
+    { k: 'oct', long: 'octubre', prev: 'septiembre' }, { k: 'nov', long: 'noviembre', prev: 'octubre' },
+  ];
+  const LAST = MONTHS.length - 1;
+  const INV = [29400, 29800, 30900, 31700, 32300, 33450];
+  const CRYPTO = [1900, 2000, 2300, 2200, 2400, 2500];
+  const SPENT = [[231, 96, 71, 62], [244, 128, 64, 95], [262, 151, 88, 120], [205, 84, 52, 38], [239, 117, 61, 73], [228, 135, 58, 41]];
+  let m = LAST;
+  const r10 = (v) => Math.round(v / 10) * 10;
+  const pct = (v, d = 1) => v.toFixed(d).replace('.', ',') + ' %';
+  const signed = (v) => (v >= 0 ? '+' : '−') + eur(Math.abs(v));
+
   // ---------- Patrimonio ----------
-  (function drawSpark() {
+  function drawSpark() {
     const W = 340, H = 86, pad = 6, min = Math.min(...evolution), max = Math.max(...evolution);
     const x = (i) => pad + (i * (W - 2 * pad)) / (evolution.length - 1);
     const y = (v) => H - pad - ((v - min) / (max - min)) * (H - 2 * pad - 8);
     const pts = evolution.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`);
+    const sel = 6 + m;
     $('#spark').innerHTML =
       `<path d="M${pts.join(' L')} L${x(evolution.length - 1)},${H} L${x(0)},${H} Z" fill="var(--accent)" fill-opacity=".12"/>` +
       `<path d="M${pts.join(' L')}" fill="none" stroke="var(--accent)" stroke-width="2.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>` +
-      `<circle cx="${x(evolution.length - 1)}" cy="${y(evolution.at(-1))}" r="3.5" fill="var(--accent)"/>`;
-  })();
-  $('#entities').innerHTML = entities.map((e) => `
-    <div class="rowi"><span class="ico" style="background:var(--soft);color:${e.c}">${e.i}</span>
-      <div class="main"><span class="t">${e.n}</span><span class="s">${e.s}</span></div>
-      <div class="amt num">${eur(e.v)}</div></div>`).join('');
-  const total = types.reduce((s, t) => s + t.v, 0);
-  $('#types').innerHTML = types.map((t) => `
-    <div class="rowi" style="min-height:44px"><div class="main" style="gap:6px">
-      <div class="legend"><span><i class="dot" style="background:${t.c}"></i>${t.n}</span><strong class="num">${eur(t.v)} · ${(100 * t.v / total).toFixed(1).replace('.', ',')} %</strong></div>
-      <div class="bar"><div style="width:${100 * t.v / total}%;background:${t.c}"></div></div></div></div>`).join('');
+      `<line x1="${x(sel)}" x2="${x(sel)}" y1="0" y2="${H}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>` +
+      `<circle cx="${x(sel)}" cy="${y(evolution[sel])}" r="4" fill="var(--accent)" stroke="var(--card)" stroke-width="2"/>`;
+  }
+
+  function renderPatrimonio() {
+    const net = evolution[6 + m], prev = evolution[5 + m], inv = INV[m], liq = net - inv, d = net - prev;
+    $('#netLabel').textContent = m === LAST ? 'Patrimonio neto' : `Patrimonio a final de ${MONTHS[m].long}`;
+    $('#netBig').textContent = eur(net);
+    $('#netDelta').innerHTML = `<span class="pill ${d >= 0 ? 'good' : 'bad'}">${signed(d)} (${d >= 0 ? '+' : '−'}${pct(Math.abs(100 * d / prev))})</span><span class="muted">vs ${MONTHS[m].prev}</span>`;
+    $('#liqBar').style.width = (100 * liq) / net + '%';
+    $('#invBar').style.width = (100 * inv) / net + '%';
+    $('#liqV').textContent = eur(liq);
+    $('#invV').textContent = eur(inv);
+    const [, ing, gas] = months6[m], save = ing - gas;
+    $('#saveV').textContent = signed(save);
+    $('#saveV').classList.toggle('pos', save >= 0);
+    $('#rateV').textContent = pct((100 * save) / ing);
+    $('#goalBar').style.width = Math.min(100, (100 * net) / 60000) + '%';
+    $('#goalPct').textContent = pct((100 * net) / 60000) + ' conseguido';
+    $('#goalLeft').textContent = 'faltan ' + eur(60000 - net);
+
+    const imagin = r10(liq * 0.613), wise = r10(liq * 0.131), trCash = liq - imagin - wise;
+    const trInv = r10(inv * 0.5232), sc = inv - trInv;
+    const ents = [
+      { n: 'Trade Republic', s: `Invertido ${eur(trInv)} · efectivo ${eur(trCash)}`, v: trInv + trCash, c: 'var(--inv)', i: 'TR' },
+      { n: 'Scalable Capital', s: 'Invertido', v: sc, c: 'var(--inv)', i: 'SC' },
+      { n: 'imagin', s: 'Cuenta corriente', v: imagin, c: 'var(--liq)', i: 'im' },
+      { n: 'Wise', s: 'Cuenta corriente', v: wise, c: 'var(--liq)', i: 'W' },
+    ];
+    $('#entities').innerHTML = ents.map((e) => `
+      <div class="rowi"><span class="ico" style="background:var(--soft);color:${e.c}">${e.i}</span>
+        <div class="main"><span class="t">${e.n}</span><span class="s">${e.s}</span></div>
+        <div class="amt num">${eur(e.v)}</div></div>`).join('');
+    const types = [
+      { n: 'ETF', v: inv - CRYPTO[m], c: 'var(--inv)' },
+      { n: 'Efectivo', v: imagin + wise, c: 'var(--liq)' },
+      { n: 'Fondo monetario', v: trCash, c: 'var(--accent)' },
+      { n: 'Cripto', v: CRYPTO[m], c: 'var(--purple)' },
+    ];
+    $('#types').innerHTML = types.map((t) => `
+      <div class="rowi" style="min-height:44px"><div class="main" style="gap:6px">
+        <div class="legend"><span><i class="dot" style="background:${t.c}"></i>${t.n}</span><strong class="num">${eur(t.v)} · ${pct((100 * t.v) / net)}</strong></div>
+        <div class="bar"><div style="width:${(100 * t.v) / net}%;background:${t.c}"></div></div></div></div>`).join('');
+  }
 
   // ---------- Movimientos ----------
-  const maxM = Math.max(...months6.flatMap((m) => [m[1], m[2]]));
-  $('#cols').innerHTML = months6.map((m, i) => `
-    <div class="col ${i === 5 ? 'on' : ''}"><div class="pair">
-      <div style="height:${100 * m[1] / maxM}%;background:var(--accent)"></div>
-      <div style="height:${100 * m[2] / maxM}%;background:var(--exp)"></div></div><span>${m[0]}</span></div>`).join('');
-  $('#budgets').innerHTML = budgets.map((b) => {
-    const r = b.g / b.b, st = r > 1 ? ['bad', 'Superado'] : r >= 0.9 ? ['warn', 'Al límite'] : ['good', 'OK'];
-    const col = r > 1 ? 'var(--bad)' : r >= 0.9 ? 'var(--exp)' : 'var(--accent)';
-    return `<div style="display:flex;flex-direction:column;gap:6px">
-      <div class="legend"><strong>${b.n}</strong><span class="num"><span class="pill ${st[0]}">${st[1]}</span> ${eur(b.g)} / ${eur(b.b)}</span></div>
-      <div class="bar"><div style="width:${Math.min(100, 100 * r)}%;background:${col}"></div></div></div>`;
-  }).join('');
+  function renderMov() {
+    const [, ing, gas] = months6[m];
+    $('#incV').textContent = '+' + eur(ing);
+    $('#expV').textContent = '−' + eur(gas);
+    const maxM = Math.max(...months6.flatMap((x) => [x[1], x[2]]));
+    $('#cols').innerHTML = months6.map((x, i) => `
+      <div class="col ${i === m ? 'on' : ''}"><div class="pair">
+        <div style="height:${(100 * x[1]) / maxM}%;background:var(--accent);opacity:${i === m ? 1 : 0.45}"></div>
+        <div style="height:${(100 * x[2]) / maxM}%;background:var(--exp);opacity:${i === m ? 1 : 0.45}"></div></div><span>${x[0]}</span></div>`).join('');
+    $('#budgets').innerHTML = budgets.map((b, i) => {
+      const g = SPENT[m][i], r = g / b.b, st = r > 1 ? ['bad', 'Superado'] : r >= 0.9 ? ['warn', 'Al límite'] : ['good', 'OK'];
+      const col = r > 1 ? 'var(--bad)' : r >= 0.9 ? 'var(--exp)' : 'var(--accent)';
+      return `<div style="display:flex;flex-direction:column;gap:6px">
+        <div class="legend"><strong>${b.n}</strong><span class="num"><span class="pill ${st[0]}">${st[1]}</span> ${eur(g)} / ${eur(b.b)}</span></div>
+        <div class="bar"><div style="width:${Math.min(100, 100 * r)}%;background:${col}"></div></div></div>`;
+    }).join('');
+    renderTx();
+  }
+
+  // Movimientos del mes elegido. Noviembre es la lista "viva"; los anteriores, ya revisados.
+  function monthTxs() {
+    if (m === LAST) return txs;
+    return txs.map((t) => {
+      const f = t.c === 'nom' || t.st === 'internal' ? 1 : 1 + (((t.id * 7 + m * 3) % 11) - 5) / 100;
+      const pending = t.st === 'review';
+      return { ...t, d: t.d.replace('nov', MONTHS[m].k), a: Math.round(t.a * f * 100) / 100, c: pending ? t.sug || 'ocio' : t.c, st: pending ? 'manual' : t.st };
+    });
+  }
 
   const filters = [['todos', 'Todos'], ['review', 'Por revisar'], ['gastos', 'Gastos'], ['ingresos', 'Ingresos'], ['internal', 'Internas']];
   let filter = 'todos';
@@ -432,7 +499,7 @@ h1, h2, h3 { margin: 0; font-family: var(--font-num); text-wrap: balance; }
   }
   function renderTx() {
     const q = $('#q').value.trim().toLowerCase();
-    const list = txs.filter((t) => {
+    const list = monthTxs().filter((t) => {
       if (q && !(t.desc + ' ' + (t.tag || '')).toLowerCase().includes(q)) return false;
       if (filter === 'review') return t.st === 'review';
       if (filter === 'internal') return t.st === 'internal';
@@ -458,7 +525,6 @@ h1, h2, h3 { margin: 0; font-family: var(--font-num); text-wrap: balance; }
   }
   $('#filters').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (!b) return; filter = b.dataset.f; renderFilters(); renderTx(); });
   $('#q').addEventListener('input', renderTx);
-  renderFilters(); renderTx();
 
   // ---------- Inversiones ----------
   $('#positions').innerHTML = positions.map((p) => `
@@ -482,7 +548,8 @@ h1, h2, h3 { margin: 0; font-family: var(--font-num); text-wrap: balance; }
     document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.dataset.screen !== name; });
     document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t.dataset.go === name));
     $('#title').textContent = titles[name];
-    $('#monthBtn').hidden = name === 'mas';
+    $('#monthBtn').hidden = name === 'mas' || name === 'inversiones';
+    $('#priceTime').hidden = name !== 'inversiones';
     $('#scroll').scrollTop = 0;
     try { localStorage.setItem('caudal-movil-tab', name); } catch (e) { /* sin almacenamiento */ }
   }
@@ -505,7 +572,8 @@ h1, h2, h3 { margin: 0; font-family: var(--font-num); text-wrap: balance; }
 
   $('#monthBtn').addEventListener('click', () => open(`
     <h2 id="sheetTitle">Mes</h2>
-    <div class="cat-grid">${['nov 2026', 'oct 2026', 'sep 2026', 'ago 2026', 'jul 2026', 'jun 2026'].map((m, i) => `<button class="cat ${i === 0 ? 'sug' : ''}" type="button" data-close>${m}</button>`).join('')}</div>`));
+    <p class="muted" style="margin:0;font-size:13px">Se aplica a Patrimonio y Movimientos.</p>
+    <div class="cat-grid">${MONTHS.map((x, i) => i).reverse().map((i) => `<button class="cat ${i === m ? 'sug' : ''}" type="button" data-month="${i}">${MONTHS[i].long} 2026</button>`).join('')}</div>`));
 
   $('#meBtn').addEventListener('click', () => open(`
     <h2 id="sheetTitle">Gerard</h2>
@@ -538,7 +606,7 @@ h1, h2, h3 { margin: 0; font-family: var(--font-num); text-wrap: balance; }
   $('#reviewBtn').addEventListener('click', () => startReview());
   $('#txList').addEventListener('click', (e) => {
     const b = e.target.closest('[data-tx]'); if (!b) return;
-    const t = txs.find((x) => x.id === +b.dataset.tx);
+    const t = monthTxs().find((x) => x.id === +b.dataset.tx);
     if (t.st === 'review') { startReview(t.id); return; }
     open(`<h2 id="sheetTitle">${t.desc}</h2><div class="num" style="font-size:28px;font-weight:700">${sign(t.a)}</div>
       <div class="card" style="background:var(--bg);gap:8px">
@@ -549,17 +617,23 @@ h1, h2, h3 { margin: 0; font-family: var(--font-num); text-wrap: balance; }
       <button class="btn" type="button" data-close>Editar</button>`);
   });
 
+  function renderAll() { drawSpark(); renderPatrimonio(); renderMov(); updateCounts(); }
+
   function updateCounts() {
     const n = txs.filter((x) => x.st === 'review').length;
     $('#reviewN').textContent = n; $('#navBadge').textContent = n;
-    $('#navBadge').hidden = n === 0; $('#reviewBtn').hidden = n === 0;
+    $('#navBadge').hidden = n === 0; $('#reviewBtn').hidden = n === 0 || m !== LAST;
   }
   sheet.addEventListener('click', (e) => {
     if (e.target.closest('[data-close]')) { close(); return; }
+    const mb = e.target.closest('[data-month]');
+    if (mb) { m = +mb.dataset.month; $('#monthLabel').textContent = MONTHS[m].k + ' 2026'; renderAll(); close(); return; }
     const c = e.target.closest('[data-cat]');
     if (c) { const t = queue.shift(); t.c = c.dataset.cat; t.st = 'manual'; updateCounts(); renderTx(); reviewNext(); return; }
     if (e.target.closest('[data-skip]')) { queue.push(queue.shift()); if (queue.length === 1 && queue[0].st !== 'review') queue = []; reviewNext(); }
   });
+  renderFilters();
+  renderAll();
 })();
 </script>
 </body>
