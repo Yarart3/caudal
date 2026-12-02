@@ -400,25 +400,26 @@ Sin esa confirmación **no** se emparejan (decisión de la Fase 1b): un pago con
 
 ### 9.4 Categorización
 1. **Reglas** "si el concepto contiene la **palabra entera** X → categoría Y", comparando en mayúsculas, sin acentos y con un solo espacio. `BAR` encaja con «BAR PEPE» o «CAFE-BAR», pero no con «BARCELONA» ni «EMBARQUE»: un borde es cualquier carácter que no sea letra o número, o el principio o el final del concepto (decisión de la Fase 1c).
-   - **Orden:** prioridad (el número más bajo primero), después el texto más largo y después la regla más antigua. Prioridades: **10** las que dejan por revisar (Bizum), **50** las creadas por el usuario y **100** las iniciales.
-   - Una regla **sin categoría** deja el movimiento **por revisar** y corta la búsqueda: «BIZUM ENVIAT BAR PEPE» no acaba en Comida fuera.
+   - **Orden:** prioridad (el número más bajo primero), después el texto más largo y después la regla más antigua. Prioridades: **10** las de Bizum y las que dejan por revisar, **50** las creadas por el usuario y **100** las iniciales.
+   - Una regla **sin categoría** deja el movimiento **por revisar** y corta la búsqueda.
+   - **Bizum (decisión de Gerard, R.6b, 2026-12-02):** `BIZUM ENVIAT` → **Bizum enviado** (gasto) y `BIZUM REBUT` → **Bizum recibido** (ingreso), con prioridad 10: «BIZUM ENVIAT BAR PEPE» es un Bizum, no Comida fuera. Hasta la R.6b se dejaban por revisar. Si un Bizum es otra cosa (una cena, el alquiler), se le cambia la categoría a mano, solo a ese.
    - Las reglas solo tocan lo que está **por revisar**. Nunca cambian una categoría puesta a mano ni las transferencias internas.
 2. Si ninguna encaja → **`revisar`**.
-3. **Aprende de las correcciones:** al poner una categoría a mano, la app ofrece *"¿Aplicar siempre a 'BON AREA'?"* con el texto del concepto (sin las palabras con números), que se puede editar. Si se acepta, crea la regla (o sustituye la que tenga el mismo texto) y la reaplica a los pendientes. Con los Bizum no se ofrece.
+3. **Aprende de las correcciones:** al poner una categoría a mano, la app ofrece *"¿Aplicar siempre a 'BON AREA'?"* con el texto del concepto (sin las palabras con números), que se puede editar. Si se acepta, crea la regla (o sustituye la que tenga el mismo texto) y la reaplica a los pendientes. Con los Bizum no se ofrece: la regla se llevaría todos los Bizum a esa categoría.
 4. **Ajustes → Categorías y reglas:** se pueden crear, renombrar, recolorear y borrar categorías, y editar, crear y borrar reglas. Borrar una categoría borra sus reglas y devuelve sus movimientos a «por revisar» (y se les pasan las demás reglas). «Reaplicar a todo» vuelve a pasar las reglas por lo automático y lo pendiente.
 
 **Categorías iniciales (editables):**
-- **Gastos:** Supermercado, Comida fuera, Ocio y salidas, Transporte, Vivienda, Suministros, Suscripciones, Compras online, Ropa, Salud, Educación / Material uni, Regalos, Otros.
+- **Gastos:** Supermercado, Comida fuera, Ocio y salidas, Transporte, Vivienda, Suministros, Suscripciones, Compras online, Ropa, Salud, Educación / Material uni, Regalos, Bizum enviado, Otros.
 - **Ingresos:** Nómina, Bizum recibido, Transferencias recibidas, Intereses, Otros ingresos.
 
-**Reglas iniciales:** `BON AREA`, `MERCADONA`, `CONSUM` → Supermercado · `MC DONALDS`, `BAR` → Comida fuera · `AMAZON`, `WWW.AMAZ` → Compras online · `REPSOL`, `RENFE` → Transporte · `SPOTIFY`, `NETFLIX` → Suscripciones · `BIZUM ENVIAT` / `BIZUM REBUT` (imagin, en catalán) → **revisar** (reglas sin categoría).
+**Reglas iniciales:** `BON AREA`, `MERCADONA`, `CONSUM` → Supermercado · `MC DONALDS`, `BAR` → Comida fuera · `AMAZON`, `WWW.AMAZ` → Compras online · `REPSOL`, `RENFE` → Transporte · `SPOTIFY`, `NETFLIX` → Suscripciones · `BIZUM ENVIAT` → Bizum enviado · `BIZUM REBUT` → Bizum recibido (imagin, en catalán).
 
-Las categorías y reglas iniciales se crean para cada usuario al crearlo (asistente de primer arranque). Los usuarios que ya existían antes de la Fase 1c las recibieron con la migración `0002`.
+Las categorías y reglas iniciales se crean para cada usuario al crearlo (asistente de primer arranque). Los usuarios que ya existían antes de la Fase 1c las recibieron con la migración `0002`; la migración `0012` (R.6b) da categoría a las dos reglas de Bizum de los usuarios que ya existían y categoriza sus Bizum por revisar.
 
 ### 9.5 Presupuestos, avisos, recurrentes y objetivo (Fase 2)
 Todo se **calcula al pedirlo** (no hay tablas de avisos ni de recurrentes) y excluye las transferencias internas.
 - **Presupuesto:** fijo por categoría de gasto. Estado según lo gastado en el mes: **OK** (< 90 %), **Al límite** (90 % a 100 %), **Superado** (> 100 %). Una categoría de ingreso no tiene presupuesto.
-- **Pagos recurrentes:** se agrupan por concepto normalizado (mayúsculas, sin acentos, sin palabras con números). Importe dentro de ±10 % de la mediana y un pago por día. **Mensual:** al menos 3 pagos con huecos de 25 a 35 días y el último hace ≤ 62 días. **Anual:** al menos 2 pagos con huecos de 350 a 380 días y el último hace ≤ 400 días. Se excluyen los conceptos con una regla sin categoría (Bizum). Se dan el total al mes (los anuales, entre 12), el próximo pago y si es **nuevo** en el mes elegido.
+- **Pagos recurrentes:** se agrupan por concepto normalizado (mayúsculas, sin acentos, sin palabras con números). Importe dentro de ±10 % de la mediana y un pago por día. **Mensual:** al menos 3 pagos con huecos de 25 a 35 días y el último hace ≤ 62 días. **Anual:** al menos 2 pagos con huecos de 350 a 380 días y el último hace ≤ 400 días. Se excluyen los Bizum (palabra entera BIZUM en el concepto) y los conceptos con una regla sin categoría. Se dan el total al mes (los anuales, entre 12), el próximo pago y si es **nuevo** en el mes elegido.
 - **Avisos** (por este orden): presupuesto superado · gasto alto (categoría con más de 1,5× la media de los hasta 3 meses anteriores con datos y al menos 30 € más; no se repite si ya superó su presupuesto) · cambio del gasto frente al mes anterior · recurrente nuevo · total de recurrentes.
 - **Objetivo de patrimonio:** uno por usuario. Porcentaje redondeado hacia abajo (mínimo 0), lo que falta (mínimo 0) e hitos de 1.000, 2.500, 5.000, 10.000, 25.000, 50.000, 100.000, 250.000, 500.000 y 1.000.000 €; se enseñan los 3 siguientes.
 - **Selector de mes:** `?mes=AAAA-MM` en la URL. Sin él, el mes del último movimiento.

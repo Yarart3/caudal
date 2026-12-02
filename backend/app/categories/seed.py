@@ -24,6 +24,7 @@ DEFAULT_CATEGORIES: tuple[tuple[str, str, str], ...] = (
     ("Salud", "expense", "#D08C60"),
     ("Educación / Material uni", "expense", "#4F5D95"),
     ("Regalos", "expense", "#9C6644"),
+    ("Bizum enviado", "expense", "#5A7FA0"),
     ("Otros", "expense", "#5B616B"),
     ("Nómina", "income", "#0E6B58"),
     ("Bizum recibido", "income", "#2F8F9D"),
@@ -33,15 +34,17 @@ DEFAULT_CATEGORIES: tuple[tuple[str, str, str], ...] = (
 )
 
 # Prioridad: el número más bajo se mira primero.
-PRIORITY_REVIEW = 10  # reglas que dejan por revisar (Bizum): ganan a todas
+PRIORITY_REVIEW = 10  # Bizum y reglas que dejan por revisar: ganan a todas
 PRIORITY_USER = 50  # reglas creadas con «¿Aplicar siempre?»: ganan a las del sistema
 PRIORITY_SYSTEM = 100
 
 # (texto, categoría o None = dejar por revisar, prioridad)
 DEFAULT_RULES: tuple[tuple[str, str | None, int], ...] = (
-    # Bizum: puede ser cualquier cosa (una cena, un regalo…). Siempre lo revisa el usuario.
-    ("BIZUM ENVIAT", None, PRIORITY_REVIEW),
-    ("BIZUM REBUT", None, PRIORITY_REVIEW),
+    # Bizum de imagin (en catalán), a su propia categoría (R.6b, decisión de Gerard). Prioridad
+    # 10: «BIZUM ENVIAT BAR PEPE» es un Bizum, no Comida fuera. Hasta la R.6b, sin categoría
+    # (por revisar uno a uno). El que quiera, cambia la categoría de cada Bizum a mano.
+    ("BIZUM ENVIAT", "Bizum enviado", PRIORITY_REVIEW),
+    ("BIZUM REBUT", "Bizum recibido", PRIORITY_REVIEW),
     ("BON AREA", "Supermercado", PRIORITY_SYSTEM),
     ("MERCADONA", "Supermercado", PRIORITY_SYSTEM),
     ("CONSUM", "Supermercado", PRIORITY_SYSTEM),

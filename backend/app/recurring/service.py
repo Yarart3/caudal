@@ -3,8 +3,8 @@
 1. Se toman los **gastos** del usuario (importe < 0, sin transferencias internas) de los
    últimos LOOKBACK_DAYS días hasta el final del mes elegido. Lo posterior no cuenta: así un
    mes pasado enseña los recurrentes que había entonces.
-2. Se descartan los conceptos que encajan con una **regla sin categoría** (los Bizum): sus
-   conceptos no siempre dicen a quién se paga y se agruparían todos juntos.
+2. Se descartan los **Bizum** (sus conceptos no siempre dicen a quién se paga y se
+   agruparían todos juntos) y los conceptos que encajan con una **regla sin categoría**.
 3. Se agrupan por **concepto normalizado**: mayúsculas, sin acentos y sin las palabras que
    llevan números (fechas, referencias de tarjeta…), igual que «¿Aplicar siempre?».
 4. En cada grupo se quedan los importes a ±10 % de la mediana (un pago suelto distinto en el
@@ -33,7 +33,7 @@ from typing import Literal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.categories.rules import find_rule, load_rules
+from app.categories.rules import find_rule, is_bizum, load_rules
 from app.dashboard.months import add_months, month_end, month_key
 from app.importers.base import normalize_text
 from app.models import Account, Category, Transaction
@@ -193,8 +193,8 @@ def detect_recurring(db: Session, user_id: int, first_day: date) -> RecurringSum
     groups: dict[str, list[_Payment]] = defaultdict(list)
     for day, amount, description, category_id, account_name in rows:
         rule = find_rule(description, rules)
-        if rule is not None and rule.category_id is None:
-            continue  # Bizum y demás conceptos que se dejan por revisar
+        if is_bizum(description) or (rule is not None and rule.category_id is None):
+            continue  # Bizum y conceptos que se dejan por revisar
         key = group_key(description)
         if key:
             payment = _Payment(day, -amount, description, category_id, account_name)

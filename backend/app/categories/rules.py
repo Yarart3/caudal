@@ -6,8 +6,10 @@
   punto, asterisco, guion) o el principio o el final del concepto.
 - Orden: prioridad (el número más bajo primero); a igual prioridad, el texto más largo (más
   concreto) primero; y después, la regla más antigua.
-- Una regla sin categoría deja el movimiento **por revisar** (Bizum) y corta la búsqueda:
-  «BIZUM ENVIAT BAR PEPE» no acaba en Comida fuera.
+- Una regla sin categoría deja el movimiento **por revisar** y corta la búsqueda.
+- Los Bizum (R.6b) van a «Bizum enviado» o «Bizum recibido» con prioridad 10: «BIZUM ENVIAT
+  BAR PEPE» no acaba en Comida fuera. Como no siempre dicen a quién se paga, `is_bizum` los
+  deja fuera de los recurrentes y de «¿Aplicar siempre?».
 """
 
 import re
@@ -69,6 +71,14 @@ def compile_rules(rules: Iterable[Rule]) -> list[CompiledRule]:
 def load_rules(db: Session, user_id: int) -> list[CompiledRule]:
     """Las reglas del usuario, ya ordenadas."""
     return compile_rules(db.scalars(select(Rule).where(Rule.user_id == user_id)))
+
+
+_BIZUM = re.compile(f"(?<!{_ALNUM})BIZUM(?!{_ALNUM})")
+
+
+def is_bizum(description: str) -> bool:
+    """¿Es un Bizum? Por la palabra entera BIZUM, en cualquier banco y en cualquier sitio."""
+    return bool(_BIZUM.search(normalize_text(description)))
 
 
 def find_rule(description: str, rules: list[CompiledRule]) -> CompiledRule | None:

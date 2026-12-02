@@ -42,6 +42,7 @@ Este documento explica qué se ha hecho, cómo y por qué. Se irá completando h
 | R.5 | Inversiones con las operaciones reales (Trade Republic y Scalable) | | ⬜ |
 | R.6 | Arreglos de lo que falle o moleste en el uso real | | ⏳ |
 | R.6a | Móvil: barra de abajo con «+», cabecera mínima, pestaña «Más» y cifras de dos en dos; en el ordenador, solo la barra lateral; el mes se mantiene al cambiar de pestaña. Prototipo en `maqueta/caudal-movil.html` | `add mobile bottom navigation and keep the month across tabs (phase R, step R.6a)` | ✅ |
+| R.6b | Bizum de imagin a «Bizum enviado» y «Bizum recibido» (migración `0012`); siguen fuera de los recurrentes | `send imagin bizum to their own categories (phase R, step R.6b)` | ✅ |
 | R.7a | Servidor en casa: `docker-compose.server.yml` y `scripts/linux/` (actualizar, restaurar, restablecer, estado) | `add home server compose file and linux scripts (phase R, step R.7a)` · `check backup folders with sudo and show cloud upload in server status (phase R, step R.7a)` | ✅ |
 | R.7b | Restaurar sobre una base vacía (servidor recién montado) sin copia previa | `skip the backup before restoring onto an empty database (phase R, step R.7b)` | ✅ |
 | R.7c | Documentación del servidor en casa | `docs: record home server and tailscale access (phase R, step R.7c)` | ✅ |

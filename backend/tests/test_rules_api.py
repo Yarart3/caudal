@@ -49,7 +49,7 @@ def test_list_in_engine_order(gerard: TestClient) -> None:
     assert len(rules) == len(DEFAULT_RULES)
     # Primero las de Bizum (prioridad 10)
     assert {r["pattern"] for r in rules[:2]} == {"BIZUM ENVIAT", "BIZUM REBUT"}
-    assert all(r["category_id"] is None for r in rules[:2])
+    assert all(r["category_id"] is not None for r in rules[:2])  # con categoría (R.6b)
 
 
 def test_apply_always_flow(gerard: TestClient) -> None:

@@ -2,6 +2,13 @@
 
 Aquí se apunta qué se hace en cada fase. El formato está en `CLAUDE.md` (sección 9).
 
+## [Sin publicar] · Fase R, R.6b: Bizum con categoría (2026-12-02)
+### Cambiado
+- Los Bizum de imagin ya no van a Revisar: `BIZUM ENVIAT` → **Bizum enviado** (categoría de gasto nueva) y `BIZUM REBUT` → **Bizum recibido**. La migración `0012` lo aplica a los usuarios que ya existían (crea la categoría, da categoría a las dos reglas del sistema si seguían sin ella y categoriza sus Bizum por revisar). Decisión de Gerard.
+- Los Bizum siguen fuera de los recurrentes y de «¿Aplicar siempre?»: ahora se reconocen por la palabra BIZUM, no por tener una regla sin categoría.
+### Notas
+- 2 tests nuevos (768 en total).
+
 ## [Sin publicar] · Fase R, R.6a: Caudal en el móvil (2026-12-02)
 ### Añadido
 - Prototipo móvil con datos inventados: `maqueta/caudal-movil.html`.

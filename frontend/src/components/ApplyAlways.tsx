@@ -23,11 +23,14 @@ export function ApplyAlways({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Los Bizum pueden ser cualquier cosa: se revisan siempre uno a uno (DISENO 9.4)
+  // Los Bizum van solos a «Bizum enviado» o «Bizum recibido» (R.6b). Si se cambia uno a mano,
+  // es solo ese: una regla con «BIZUM ENVIAT» se llevaría todos los Bizum a la otra categoría
   if (/^BIZUM\b/.test(suggestPattern(description))) {
     return (
       <div className="ask">
-        <span>Los Bizum se revisan siempre uno a uno, así que no se crea ninguna regla.</span>
+        <span>
+          Cambiado solo este Bizum. Los demás siguen yendo a «Bizum enviado» o «Bizum recibido».
+        </span>
         <div className="row">
           <button
             type="button"

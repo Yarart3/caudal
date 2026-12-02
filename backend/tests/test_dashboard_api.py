@@ -180,7 +180,8 @@ def test_cashflow_with_samples(gerard: TestClient, samples: dict[str, int]) -> N
     by_category = {c["name"]: c["amount"] for c in data["by_category"]}
     assert by_category == {
         "Compras online": "69.73",
-        "Sin categoría": "30.75",  # BIZUM ENVIAT 8,20 + los tres de Wise sin regla
+        "Sin categoría": "22.55",  # los tres de Wise sin regla
+        "Bizum enviado": "8.20",
         "Supermercado": "6.84",  # MERCADONA ×2 + BON AREA
     }
     assert [c["name"] for c in data["by_category"]][0] == "Compras online"  # de mayor a menor
