@@ -274,9 +274,9 @@ Orden obligatorio: **0 → 1a → 1b → 1c → 1d → 2 → 3 → R → 4 → 5
   4. **R.4 · Movimientos reales:** importar varios meses de imagin y Wise, pasar por Revisar y ajustar reglas (pendiente 10 y criterios de la 1c y la 2).
   5. **R.5 · Inversiones reales:** cuentas, productos y el historial con la plantilla; comparar con Trade Republic y Scalable el mismo día (criterio de la 3).
   6. **R.6 · Arreglos:** corregir lo que falle o moleste en el uso real, con tests y ejemplos inventados.
-  7. **R.7 · Servidor en casa (2026-12-01):** la instancia real pasa a la torre (Debian 13, Docker, `docker-compose.server.yml`, `scripts/linux/`), con el pendrive `CAUDAL`, rclone a Google Drive (`CaudalServidor`) y acceso por Tailscale. Hecho el 2026-12-02 salvo el Mac (R.7d). Detalle en `docs/fases/FASE_R.md` (secciones 10 y 11). Desde aquí, la R.4 y la R.5 se hacen en `http://caudal:8080`.
+  7. **R.7 · Servidor en casa (2026-12-01):** la instancia real pasa a la torre (Debian 13, Docker, `docker-compose.server.yml`, `scripts/linux/`), con el pendrive `CAUDAL`, rclone a Google Drive (`CaudalServidor`) y acceso por Tailscale. Hecho el 2026-12-02, también el Mac (R.7d). Detalle en `docs/fases/FASE_R.md` (secciones 10 y 11). Desde aquí, la R.4 y la R.5 se hacen en `http://caudal:8080`.
 - **Hecho cuando:** Gerard usa Caudal con sus datos reales en la torre, desde el PC, el Mac y el móvil (también fuera de casa); se ha restaurado un backup real desde el pendrive y desde Google Drive; tras importar un mes, todo lo que no es Bizum queda categorizado; el valor de la cartera difiere menos del 1 % del de los brokers. Lo de los padres sigue en el pendiente 11.
-- **Mensaje para empezar:** `Seguimos con la Fase R de Caudal (servidor en casa con Tailscale; quedan la R.7d, la R.4, la R.5 y la R.6). Sigue CLAUDE.md.`
+- **Mensaje para empezar:** `Seguimos con la Fase R de Caudal (servidor en casa con Tailscale; quedan la R.4, la R.5 y la R.6). Sigue CLAUDE.md.`
 
 ---
 

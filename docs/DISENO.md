@@ -4,7 +4,7 @@
 
 - **Nombre de la app:** **Caudal** (el dinero que fluye y, a la vez, el patrimonio que se acumula)
 - **Autor:** Gerard
-- **Estado:** Fase 3 terminada y **Fase 5 terminada** (salvo la multidivisa en Wise, aplazada). En curso: **Fase R** (R.1 a R.3 y R.7 hechas: desde el 2026-12-02 la instancia real vive en un **servidor en casa** con acceso por Tailscale; quedan R.4 a R.6, con los datos reales de Gerard, y el Mac, R.7d). **Fase 4 en pausa** desde el 2026-11-30 (hecha la 4.1, gestión de usuarios): primero tiene que funcionar lo de Gerard. La Fase 7 (versión para el CV) va cuando todo funcione
+- **Estado:** Fase 3 terminada y **Fase 5 terminada** (salvo la multidivisa en Wise, aplazada). En curso: **Fase R** (R.1 a R.3 y R.7 hechas: desde el 2026-12-02 la instancia real vive en un **servidor en casa** con acceso por Tailscale; R.7d, el Mac, también; quedan R.4 a R.6, con los datos reales de Gerard). **Fase 4 en pausa** desde el 2026-11-30 (hecha la 4.1, gestión de usuarios): primero tiene que funcionar lo de Gerard. La Fase 7 (versión para el CV) va cuando todo funcione
 - **Maqueta visual (referencia oficial del diseño):**
   - `maqueta/caudal-maqueta.html`: se abre con doble clic en el navegador, sin depender de Claude.
   - Versión editable en Claude Design: https://claude.ai/artifact/DXDvWvm4wy3PE4RYRtcckQ (privada, solo la ve Gerard; para usarla como app, pulsar ▶ Play).
@@ -796,7 +796,7 @@ Script **"Restaurar backup"**: enseña una lista numerada con las copias del pen
 - Opcionales: etiquetas, notas, deshacer importación, tema oscuro y "solo largo plazo" en inversiones.
 
 ### Fase 6: migración a Mac
-El Mac ya está preparado para desarrollar desde el 2026-10-11 (sección 16.1). Desde la R.7 la instancia real está en la torre, así que pasarla al Mac (sección 16.2) ya no tiene sentido salvo que la torre se retire. Lo que queda del Mac es entrar por Tailscale (R.7d).
+El Mac ya está preparado para desarrollar desde el 2026-10-11 (sección 16.1). Desde la R.7 la instancia real está en la torre, así que pasarla al Mac (sección 16.2) ya no tiene sentido salvo que la torre se retire. Desde la R.7d (2026-12-02), el Mac entra por Tailscale y su instancia real está parada.
 
 ### Fase 7 (opcional): versión para el CV
 Instancia **separada** con datos **100 % inventados**, README público para GitHub, capturas, tests y CI. **Nunca** conectada a la real.

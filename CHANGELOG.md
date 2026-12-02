@@ -21,7 +21,8 @@ Aquí se apunta qué se hace en cada fase. El formato está en `CLAUDE.md` (secc
 - Restaurar sobre una base vacía (un servidor recién montado) fallaba con `relation "backup_log" does not exist` y no restauraba nada. Ahora, si la base no tiene el esquema, no hace copia previa.
 ### Notas
 - Probado en la torre: restauración desde el pendrive y desde Google Drive, corte de luz (arranca sola) y `actualizar.sh` con un commit nuevo.
-- Queda la R.7d: Tailscale y la clave SSH en el Mac, y retirar su instancia real.
+- R.7d (el Mac), hecha el mismo día: Tailscale, la app en el Dock, la clave SSH (con un permiso temporal de contraseña solo por Tailscale, ya retirado) y la instancia real del Mac parada sin borrar su volumen.
+- Al quitar ese permiso temporal se vio que faltaba `10-solo-claves.conf` y la torre aceptaba contraseña; se volvió a crear. Comprobación tras tocar SSH: `ssh -o PubkeyAuthentication=no gerard@caudal` → `Permission denied (publickey)`.
 
 ## [Sin publicar] · Fase 5, resto (2026-11-30)
 ### Añadido

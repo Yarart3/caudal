@@ -1,6 +1,6 @@
 # Fase R · Puesta en marcha en el Mac y en el PC
 
-> **Versión:** `0.6.1` (al cerrar) · **Fechas:** desde 2026-11-05 · **Estado:** ⏳ en curso. R.1, R.2, R.3 y R.7 terminadas; quedan R.4 a R.6 (datos reales)
+> **Versión:** `0.6.1` (al cerrar) · **Fechas:** desde 2026-11-05 · **Estado:** ⏳ en curso. R.1, R.2, R.3 y R.7 (con el Mac, R.7d) terminadas; quedan R.4 a R.6 (datos reales)
 
 El objetivo de la Fase R es **usar Caudal de verdad**, con los datos de Gerard, sin estar atado a un equipo.
 
@@ -44,7 +44,7 @@ Este documento explica qué se ha hecho, cómo y por qué. Se irá completando h
 | R.7a | Servidor en casa: `docker-compose.server.yml` y `scripts/linux/` (actualizar, restaurar, restablecer, estado) | `add home server compose file and linux scripts (phase R, step R.7a)` · `check backup folders with sudo and show cloud upload in server status (phase R, step R.7a)` | ✅ |
 | R.7b | Restaurar sobre una base vacía (servidor recién montado) sin copia previa | `skip the backup before restoring onto an empty database (phase R, step R.7b)` | ✅ |
 | R.7c | Documentación del servidor en casa | `docs: record home server and tailscale access (phase R, step R.7c)` | ✅ |
-| R.7d | Mac: Tailscale, clave SSH y retirar su instancia real | | ⬜ |
+| R.7d | Mac: Tailscale, clave SSH y retirar su instancia real (2026-12-02) | `docs: record mac access to the home server (phase R, step R.7d)` | ✅ |
 
 **Tests:** 766 en total (3 nuevos en la R.7). ruff, ESLint, Prettier y el build, sin avisos. Los scripts de `scripts/linux/` pasan `bash -n` y shellcheck, y se han probado en la torre.
 
@@ -156,6 +156,7 @@ En el Mac se sigue montando `/Volumes/Gerard` directamente. Todavía no se ha pr
 | **R.7:** la primera restauración en la torre fallaba con `relation "backup_log" does not exist` y no restauraba nada | La base estaba recién creada, sin tablas (la app no había arrancado nunca). La copia previa a la restauración se hacía, pero fallaba al apuntarse en `backup_log` | Si la base no tiene el esquema (`alembic_version`), no se hace copia previa: no hay nada que guardar. Con test |
 | **R.7:** las cifras de la torre no coincidían con las del PC | El candado de Drive se había quedado en el 8 de noviembre: los cambios posteriores del PC no estaban en ninguna copia de cierre | Se hizo un backup nuevo de la instancia real del PC (`python -m app.backup run`) y se restauró ese |
 | **R.7:** `estado.sh` enseñaba las copias más antiguas | Mostraba las últimas 8 líneas de una lista que va de la más reciente a la más antigua | `head` en lugar de `tail` |
+| **R.7d:** al borrar el archivo temporal que permitía la contraseña, la torre pasó a aceptar contraseña **desde cualquier sitio** (`Permission denied (publickey,password)`) | En `/etc/ssh/sshd_config.d/` ya no estaba `10-solo-claves.conf`, solo el temporal. Sin ningún archivo, vale lo que trae Debian por defecto (`PasswordAuthentication yes`) | Se volvió a crear `10-solo-claves.conf`, comprobando con `sshd -t` antes de reiniciar. Después de tocar SSH, se comprueba siempre con `ssh -o PubkeyAuthentication=no gerard@caudal`: debe decir **solo** `(publickey)` |
 
 ---
 
@@ -172,7 +173,7 @@ En el Mac se sigue montando `/Volumes/Gerard` directamente. Todavía no se ha pr
 | **R.7:** tras un corte de luz, la torre arranca sola y Caudal también | ✅ Desenchufada y vuelta a enchufar |
 | **R.7:** restauración real en la torre desde el pendrive y desde Google Drive (bajada con rclone) | ✅ |
 | **R.7:** `actualizar.sh` trae un commit nuevo, hace backup, reconstruye y arranca | ✅ Con el arreglo de la R.7b |
-| **R.7:** el Mac entra por Tailscale y su instancia real queda retirada | ⬜ R.7d |
+| **R.7:** el Mac entra por Tailscale y su instancia real queda retirada | ✅ 2026-12-02. `http://caudal:8080` desde Chrome (app en el Dock); `ssh gerard@caudal` con clave, y la torre rechaza la contraseña (`Permission denied (publickey)`); `~/Caudal` parada con su volumen; `caudal-dev` sigue en el 8081 |
 | Gerard usa Caudal con sus datos reales (ahora, en la torre) | ⬜ R.4 y R.5 |
 | Tras importar un mes, todo lo que no es Bizum queda categorizado | ⬜ R.4 |
 | El valor de la cartera difiere menos del 1 % del de los brokers | ⬜ R.5 |
@@ -339,13 +340,40 @@ WantedBy=timers.target
 
 **Lo que ya no se usa con los datos reales:** `Caudal.bat`, `Cerrar Caudal.bat` y sus equivalentes del Mac (siguen sirviendo para la instancia de desarrollo), el candado `caudal-sync.json` y `python -m app.sync`. Las instancias reales del PC (`C:\Users\gerar\Caudal`) y del Mac (`~/Caudal`) están paradas (`docker compose down`, sin `-v`). Se guardan unas semanas como red de seguridad.
 
-### 10.4 R.7d · El Mac
+### 10.4 R.7d · El Mac (hecho el 2026-12-02)
 
-1. **Tailscale** (https://tailscale.com/download/mac o la App Store), con la misma cuenta. En sus ajustes, «Launch at login».
-2. Comprobar `http://caudal:8080` en Safari.
-3. **Clave SSH:** la torre no acepta contraseña, así que la clave del Mac se añade **desde el PC**. En el Mac, `cat ~/.ssh/id_ed25519.pub` (o `ssh-keygen -t ed25519` si no existe). Esa línea es pública y se puede pasar por cualquier vía. Desde el PC, en la torre: `echo "<línea>" >> ~/.ssh/authorized_keys`. En el Mac: `ssh gerard@caudal`.
-4. **Retirar la instancia real del Mac:** en `~/Caudal`, `docker compose down` (sin `-v`). A partir de aquí, `Caudal.command` solo sirve para la instancia de desarrollo.
-5. La app de Google Drive del Mac baja sola `CaudalServidor`.
+1. **Tailscale** (versión de la web, https://tailscale.com/download/mac), con la misma cuenta. En sus ajustes, **Launch at login**. Se comprueba con `tailscale status` (salen el Mac, `caudal`, el PC y el iPhone) y `tailscale ping caudal` (los primeros *pong* pueden ir por el relé DERP; en cuanto dice `via <ip>:<puerto>`, la conexión es directa).
+2. **`http://caudal:8080` en el navegador.** En Chrome: ⋮ → *Enviar, guardar y compartir* → **Instalar página como aplicación…**, y en el Dock, clic derecho → *Opciones* → *Mantener en el Dock*. En Safari sería *Archivo → Añadir al Dock…*.
+3. **Clave SSH.** La torre solo acepta claves, así que se le permite la contraseña **de forma temporal y solo por Tailscale**, se copia la clave y se vuelve a quitar:
+   - **En la torre** (desde el PC, que ya tiene clave): un archivo `/etc/ssh/sshd_config.d/20-mac-temporal.conf` que permite la contraseña solo a las conexiones que llegan por Tailscale (un bloque `Match` con las direcciones de Tailscale, `100.64.0.0/10`, y `PasswordAuthentication yes` dentro). **Se añade al lado de `10-solo-claves.conf`, sin tocarlo.**
+   - **En el Mac:**
+     ```bash
+     ssh-keygen -t ed25519 -C "mac-gerard"           # con frase (passphrase)
+     cat > ~/.ssh/config <<'EOF'
+     Host caudal
+       HostName caudal
+       User gerard
+       IdentityFile ~/.ssh/id_ed25519
+       AddKeysToAgent yes
+       UseKeychain yes
+     EOF
+     chmod 600 ~/.ssh/config
+     ssh-add --apple-use-keychain ~/.ssh/id_ed25519   # la frase queda en el Llavero
+     ssh-copy-id -i ~/.ssh/id_ed25519.pub gerard@caudal   # pide la contraseña de la torre una vez
+     ssh gerard@caudal "hostname"                    # entra sin contraseña → caudal
+     ```
+   - **Quitar el permiso temporal**, comprobando la configuración antes de reiniciar:
+     ```bash
+     ssh -t gerard@caudal 'sudo rm /etc/ssh/sshd_config.d/20-mac-temporal.conf && ls /etc/ssh/sshd_config.d/ && sudo sshd -t && sudo systemctl restart ssh'
+     ```
+     Tiene que quedar `10-solo-claves.conf`. Si no está, se vuelve a crear **antes** de dar el paso por bueno:
+     ```bash
+     ssh -t gerard@caudal 'echo "PasswordAuthentication no" | sudo tee /etc/ssh/sshd_config.d/10-solo-claves.conf && sudo sshd -t && sudo systemctl restart ssh'
+     ```
+   - **Comprobar:** `ssh -o PubkeyAuthentication=no gerard@caudal` tiene que contestar `Permission denied (publickey).` sin pedir contraseña. Si dice `(publickey,password)`, la torre acepta contraseña: falta `10-solo-claves.conf`.
+4. **Retirar la instancia real del Mac:** en `~/Caudal`, `docker compose down` (**sin `-v`**). El volumen `caudal_pgdata` se conserva unas semanas (pendiente 13 de DISENO). A partir de aquí, `Caudal.command` solo sirve para la instancia de desarrollo, y `http://localhost:8080` en el Mac ya no responde.
+5. **Comprobar la instancia de desarrollo:** en `~/Desktop/proyectos/caudal`, `docker compose up -d --build` → `http://localhost:8081` (`COMPOSE_PROJECT_NAME=caudal-dev`, datos inventados) funciona igual que antes.
+6. La app de Google Drive del Mac baja sola `CaudalServidor`.
 
 ---
 
