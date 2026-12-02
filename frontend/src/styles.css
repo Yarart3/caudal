@@ -1121,10 +1121,31 @@ button.tag {
 /* --- Presupuestos, avisos, recurrentes y objetivo (Fase 2, parte 2.6b) --- */
 .month-select {
   gap: 8px;
+  align-items: stretch;
 }
 
+/* El cuadro del mes, igual de alto que las flechas y con el aspecto de los demás campos (R.6) */
 .month-select select {
   min-width: 190px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line2);
+  border-radius: 10px;
+  background: var(--field);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.month-select select:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.month-select .btn-sm {
+  min-height: 44px;
+  min-width: 44px;
+  font-size: 16px;
 }
 
 .budget-row {
