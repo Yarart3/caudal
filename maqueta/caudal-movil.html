@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Caudal en el móvil</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Prototipo móvil de Caudal (datos inventados). Mismos tokens que frontend/src/styles.css.
+   Layout: en el ordenador, un teléfono a la izquierda y las notas a la derecha;
+   en un móvil de verdad, la app ocupa toda la pantalla. */
+:root {
+  --bg: #f3f4f1; --card: #ffffff; --line: #e3e5e0; --line2: #cdd1ca; --soft: #eef0ec;
+  --ink: #15181c; --muted: #5b616b; --text2: #3f454d;
+  --accent: #0e6b58; --accent-ink: #ffffff; --exp: #c2581b; --exp-text: #a84a15; --bad: #b42318; --inv: #3555a0; --liq: #9db8ae;
+  --good: #0b5747; --good-bg: #e3f0ea; --warn: #8a3a0c; --warn-bg: #fbf3e9; --danger-bg: #fcedeb;
+  --info: #28437f; --info-bg: #eef2fa; --purple: #62305f; --purple-bg: #eee6f0;
+  --nav: rgba(255,255,255,.92); --scrim: rgba(21,24,28,.38); --frame: #15181c; --page: #e6e8e3;
+  --font-text: 'Manrope', system-ui, -apple-system, sans-serif;
+  --font-num: 'Space Grotesk', 'Manrope', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0f1215; --card: #171b20; --line: #2a3037; --line2: #3a414a; --soft: #22272d;
+    --ink: #e8eae6; --muted: #9ba2ab; --text2: #c4c8ce;
+    --accent: #2a9d82; --accent-ink: #0b1210; --exp: #e07a3c; --exp-text: #f0a36b; --bad: #f07a6e; --inv: #7b98e0; --liq: #6f9488;
+    --good: #5fc4a8; --good-bg: #173229; --warn: #f0a36b; --warn-bg: #33241a; --danger-bg: #3d1c1a;
+    --info: #9db4ec; --info-bg: #1b2540; --purple: #d9a6d5; --purple-bg: #33213a;
+    --nav: rgba(23,27,32,.92); --scrim: rgba(0,0,0,.55); --frame: #000000; --page: #0a0c0e;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f1215; --card: #171b20; --line: #2a3037; --line2: #3a414a; --soft: #22272d;
+  --ink: #e8eae6; --muted: #9ba2ab; --text2: #c4c8ce;
+  --accent: #2a9d82; --accent-ink: #0b1210; --exp: #e07a3c; --exp-text: #f0a36b; --bad: #f07a6e; --inv: #7b98e0; --liq: #6f9488;
+  --good: #5fc4a8; --good-bg: #173229; --warn: #f0a36b; --warn-bg: #33241a; --danger-bg: #3d1c1a;
+  --info: #9db4ec; --info-bg: #1b2540; --purple: #d9a6d5; --purple-bg: #33213a;
+  --nav: rgba(23,27,32,.92); --scrim: rgba(0,0,0,.55); --frame: #000000; --page: #0a0c0e;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--page); color: var(--ink); font-family: var(--font-text); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; }
+h1, h2, h3 { margin: 0; font-family: var(--font-num); text-wrap: balance; }
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- Escritorio: teléfono + notas ---------- */
+.stage { min-height: 100%; display: flex; gap: 48px; justify-content: center; align-items: flex-start;
+  padding-block: 32px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.phone { width: 390px; height: 800px; max-height: calc(100vh - 64px); min-height: 560px; flex-shrink: 0; position: relative;
+  border: 10px solid var(--frame); border-radius: 46px; overflow: hidden; background: var(--bg);
+  box-shadow: 0 30px 60px -20px rgba(0,0,0,.35); }
+.notes { max-width: 420px; display: flex; flex-direction: column; gap: 18px; padding-top: 8px; }
+.notes h1 { font-size: 26px; }
+.notes p { margin: 0; line-height: 1.55; color: var(--text2); }
+.notes ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; line-height: 1.5; color: var(--text2); }
+.notes strong { color: var(--ink); }
+.notes .tag { align-self: flex-start; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--warn); background: var(--warn-bg); padding: 4px 10px; border-radius: 99px; }
+.notes .ask { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+
+/* En un móvil de verdad: sin marco ni notas */
+@media (max-width: 560px) {
+  .stage { padding: 0; display: block; }
+  .notes { display: none; }
+  .phone { position: fixed; inset: 0; width: auto; height: auto; max-height: none; min-height: 0; border: 0; border-radius: 0; box-shadow: none; }
+}
+
+/* ---------- La app ---------- */
+.app { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.top { flex-shrink: 0; display: flex; align-items: center; gap: 10px; background: var(--bg);
+  padding: calc(14px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px)); }
+.top h1 { font-size: 26px; flex: 1; min-width: 0; }
+.month { border: 1px solid var(--line2); background: var(--card); border-radius: 99px; padding: 7px 12px; font-weight: 700; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 6px; min-height: 36px; }
+.me { width: 36px; height: 36px; border-radius: 50%; border: 0; background: #0e6b58; color: #fff; font-weight: 700; cursor: pointer; position: relative; flex-shrink: 0; }
+.me::after { content: ""; position: absolute; right: -1px; bottom: -1px; width: 11px; height: 11px; border-radius: 50%; background: var(--good); border: 2px solid var(--bg); }
+.scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  padding: 4px max(16px, env(safe-area-inset-right, 0px)) 110px max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 14px; }
+.screen { display: flex; flex-direction: column; gap: 14px; }
+.screen[hidden] { display: none !important; }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.card h2 { font-size: 16px; }
+.card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.link { border: 0; background: none; color: var(--accent); font-weight: 700; font-size: 13px; cursor: pointer; padding: 4px 0; }
+
+/* Cifra principal */
+.hero { display: flex; flex-direction: column; gap: 4px; padding: 6px 2px 2px; }
+.hero .label { font-size: 13px; font-weight: 600; color: var(--muted); }
+.hero .big { font-size: 40px; font-weight: 700; letter-spacing: -.02em; line-height: 1.05; }
+.delta { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; }
+.pill { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 99px; white-space: nowrap; }
+.pill.good { background: var(--good-bg); color: var(--good); }
+.pill.bad { background: var(--danger-bg); color: var(--bad); }
+.pill.warn { background: var(--warn-bg); color: var(--warn); }
+.pill.info { background: var(--info-bg); color: var(--info); }
+.pill.neutral { background: var(--soft); color: var(--text2); }
+
+.spark { width: 100%; height: 86px; display: block; }
+.split { display: flex; height: 10px; border-radius: 99px; overflow: hidden; background: var(--soft); }
+.legend { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
+.legend > div { display: flex; flex-direction: column; gap: 2px; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; vertical-align: 1px; }
+
+/* Indicadores pequeños en 2 columnas */
+.mini { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.mini .card { padding: 12px 14px; gap: 4px; }
+.mini .k { font-size: 12px; font-weight: 600; color: var(--muted); }
+.mini .v { font-size: 20px; font-weight: 700; }
+
+/* Filas de lista */
+.rows { display: flex; flex-direction: column; }
+.rowi { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--soft); min-height: 56px; }
+.rowi:first-child { border-top: 0; }
+.ico { width: 38px; height: 38px; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; flex-shrink: 0; }
+.rowi .main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rowi .t { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rowi .s { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rowi .amt { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; font-weight: 700; font-size: 15px; }
+.pos { color: var(--good); }
+.day { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; padding: 6px 2px 0; display: flex; justify-content: space-between; }
+
+.bar { height: 8px; background: var(--soft); border-radius: 99px; overflow: hidden; }
+.bar > div { height: 100%; border-radius: 99px; }
+
+/* Chips de filtro desplazables */
+.chips { display: flex; gap: 8px; overflow-x: auto; margin: 0 calc(-1 * max(16px, env(safe-area-inset-right, 0px))); padding: 2px max(16px, env(safe-area-inset-right, 0px)); scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex-shrink: 0; border: 1px solid var(--line2); background: var(--card); border-radius: 99px; padding: 8px 14px; font-weight: 700; font-size: 13px; cursor: pointer; min-height: 38px; }
+.chip.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.search { display: flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--line2); border-radius: 12px; padding: 0 12px; min-height: 44px; }
+.search input { border: 0; background: none; flex: 1; min-width: 0; font: inherit; font-size: 15px; color: var(--ink); outline: none; }
+
+/* Aviso de "por revisar" */
+.review { display: flex; align-items: center; gap: 12px; background: var(--warn-bg); border: 1px solid transparent; border-radius: 16px; padding: 14px 16px; cursor: pointer; text-align: left; width: 100%; }
+.review .n { font-size: 24px; font-weight: 700; color: var(--warn); }
+.review .txt { flex: 1; display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--text2); }
+.review .txt strong { font-size: 15px; color: var(--ink); }
+
+/* Barras de 6 meses */
+.cols { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; align-items: end; height: 120px; }
+.col { display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+.col .pair { display: flex; gap: 3px; align-items: flex-end; flex: 1; width: 100%; justify-content: center; }
+.col .pair div { width: 9px; border-radius: 3px 3px 0 0; }
+.col span { font-size: 11px; color: var(--muted); font-weight: 600; }
+.col.on span { color: var(--ink); font-weight: 800; }
+
+/* Barra inferior */
+.nav { position: absolute; left: 0; right: 0; bottom: 0; background: var(--nav); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center;
+  padding: 6px max(6px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px)); z-index: 5; }
+.tab { border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 700; color: var(--muted); padding: 6px 0; cursor: pointer; position: relative; min-height: 52px; }
+.tab svg { width: 24px; height: 24px; }
+.tab.on { color: var(--accent); }
+.tab .badge { position: absolute; top: 2px; left: calc(50% + 6px); background: var(--exp); color: #fff; font-size: 10px; font-weight: 800; border-radius: 99px; padding: 1px 6px; }
+.plus { justify-self: center; width: 54px; height: 54px; border-radius: 18px; border: 0; background: var(--accent); color: var(--accent-ink); cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 18px -8px rgba(14,107,88,.7); }
+.plus svg { width: 26px; height: 26px; }
+
+/* Hoja inferior */
+.scrim { position: absolute; inset: 0; background: var(--scrim); z-index: 8; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.scrim.open { opacity: 1; pointer-events: auto; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 9; background: var(--card); border-radius: 22px 22px 0 0; transform: translateY(105%); transition: transform .25s ease;
+  padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 12px; max-height: 88%; overflow-y: auto; }
+.sheet.open { transform: none; }
+.grab { width: 40px; height: 5px; border-radius: 99px; background: var(--line2); align-self: center; }
+.sheet h2 { font-size: 18px; }
+.act { display: flex; align-items: center; gap: 14px; border: 1px solid var(--line); background: var(--bg); border-radius: 14px; padding: 12px 14px; text-align: left; cursor: pointer; min-height: 64px; }
+.act .main { display: flex; flex-direction: column; gap: 2px; }
+.act strong { font-size: 15px; }
+.act span { font-size: 13px; color: var(--muted); }
+.cat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.cat { border: 1px solid var(--line2); background: var(--card); border-radius: 12px; padding: 12px; font-weight: 700; font-size: 14px; cursor: pointer; text-align: left; min-height: 48px; }
+.cat.sug { border-color: var(--accent); background: var(--good-bg); color: var(--good); }
+.btn { border: 0; border-radius: 12px; min-height: 50px; font-weight: 800; font-size: 15px; cursor: pointer; background: var(--accent); color: var(--accent-ink); }
+.btn.ghost { background: var(--soft); color: var(--ink); }
+
+@media (prefers-reduced-motion: reduce) { .sheet, .scrim { transition: none; } }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <div class="phone" id="phone">
+    <div class="app">
+      <header class="top">
+        <h1 id="title">Patrimonio</h1>
+        <button class="month" id="monthBtn" type="button" aria-label="Cambiar de mes">nov 2026
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>
+        <button class="me" id="meBtn" type="button" aria-label="Tu cuenta y copias">G</button>
+      </header>
+
+      <div class="scroll" id="scroll">
+        <!-- PATRIMONIO -->
+        <section class="screen" data-screen="patrimonio">
+          <div class="hero">
+            <span class="label">Patrimonio neto</span>
+            <span class="big num">48.320 €</span>
+            <span class="delta"><span class="pill good">+1.210 € (+2,6 %)</span><span class="muted">vs octubre</span></span>
+          </div>
+          <div class="card" style="padding:12px 12px 8px">
+            <svg class="spark" viewBox="0 0 340 86" preserveAspectRatio="none" aria-label="Evolución del patrimonio en 12 meses" id="spark"></svg>
+            <div class="legend muted" style="font-size:11px"><span>dic 2025</span><span>nov 2026</span></div>
+          </div>
+          <div class="card">
+            <div class="split"><div style="width:30.8%;background:var(--liq)"></div><div style="width:69.2%;background:var(--inv)"></div></div>
+            <div class="legend">
+              <div><span class="muted"><i class="dot" style="background:var(--liq)"></i>Liquidez</span><strong class="num">14.870 €</strong></div>
+              <div style="text-align:right"><span class="muted"><i class="dot" style="background:var(--inv)"></i>Inversiones</span><strong class="num">33.450 €</strong></div>
+            </div>
+          </div>
+          <div class="mini">
+            <div class="card"><span class="k">Ahorro del mes</span><span class="v num pos">+640 €</span></div>
+            <div class="card"><span class="k">Tasa de ahorro</span><span class="v num">34,6 %</span></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Por entidad</h2></div>
+            <div class="rows" id="entities"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Objetivo</h2><span class="muted num" style="font-size:13px">60.000 €</span></div>
+            <div class="bar"><div style="width:80.5%;background:var(--accent)"></div></div>
+            <div class="legend"><span class="muted">80,5 % conseguido</span><strong class="num">faltan 11.680 €</strong></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Reparto por tipo</h2></div>
+            <div class="rows" id="types"></div>
+          </div>
+        </section>
+
+        <!-- MOVIMIENTOS -->
+        <section class="screen" data-screen="movimientos" hidden>
+          <button class="review" type="button" id="reviewBtn">
+            <span class="n num" id="reviewN">3</span>
+            <span class="txt"><strong>Por revisar</strong>Elige la categoría con un toque</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
+          <div class="mini">
+            <div class="card"><span class="k">Ingresos</span><span class="v num pos">+1.850 €</span></div>
+            <div class="card"><span class="k">Gastos</span><span class="v num">−1.210 €</span></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Últimos 6 meses</h2><span class="muted" style="font-size:12px"><i class="dot" style="background:var(--accent)"></i>ingresos <i class="dot" style="background:var(--exp);margin-left:8px"></i>gastos</span></div>
+            <div class="cols" id="cols"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Presupuestos</h2><button class="link" type="button">Editar</button></div>
+            <div class="rows" id="budgets" style="gap:12px"></div>
+          </div>
+          <div class="search">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="color:var(--muted)"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <input id="q" type="search" placeholder="Buscar concepto, nota o etiqueta" autocomplete="off">
+          </div>
+          <div class="chips" id="filters"></div>
+          <div id="txList" style="display:flex;flex-direction:column;gap:6px"></div>
+        </section>
+
+        <!-- INVERSIONES -->
+        <section class="screen" data-screen="inversiones" hidden>
+          <div class="hero">
+            <span class="label">Valor de la cartera</span>
+            <span class="big num">33.450 €</span>
+            <span class="delta"><span class="pill good">+3.650 € (+12,2 %)</span><span class="muted">sobre 29.800 € aportados</span></span>
+          </div>
+          <div class="mini">
+            <div class="card"><span class="k">Rentabilidad anual (TIR)</span><span class="v num">9,4 %</span></div>
+            <div class="card"><span class="k">Peor caída</span><span class="v num">−8,1 %</span></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Posiciones</h2><span class="pill neutral" title="Precios de hoy, 09:40">hoy 09:40</span></div>
+            <div class="rows" id="positions"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Aportaciones</h2><span class="muted num" style="font-size:13px">4.200 € en 12 meses</span></div>
+            <div class="cols" id="contrib" style="grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;height:90px"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Si todo fuera a un indexado</h2></div>
+            <div class="rows" id="bench"></div>
+          </div>
+        </section>
+
+        <!-- MÁS -->
+        <section class="screen" data-screen="mas" hidden>
+          <div class="card" style="flex-direction:row;align-items:center;gap:14px">
+            <span class="me" style="width:48px;height:48px;font-size:18px;display:flex;align-items:center;justify-content:center">G</span>
+            <div style="flex:1;display:flex;flex-direction:column;gap:2px"><strong style="font-size:16px">Gerard</strong><span class="muted" style="font-size:13px">Última copia hace 2 h · Pendrive ✓ · Google Drive ✓</span></div>
+          </div>
+          <div class="card" style="padding:4px 16px">
+            <div class="rows" id="more"></div>
+          </div>
+          <button class="btn ghost" type="button">Cerrar sesión</button>
+        </section>
+      </div>
+
+      <nav class="nav" aria-label="Secciones">
+        <button class="tab on" data-go="patrimonio" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Patrimonio</button>
+        <button class="tab" data-go="movimientos" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3 16l4 4 4-4"/><path d="M17 20V4M13 8l4-4 4 4"/></svg>Movimientos<span class="badge" id="navBadge">3</span></button>
+        <button class="plus" id="plusBtn" type="button" aria-label="Añadir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button class="tab" data-go="inversiones" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>Inversiones</button>
+        <button class="tab" data-go="mas" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Más</button>
+      </nav>
+
+      <div class="scrim" id="scrim"></div>
+      <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></div>
+    </div>
+  </div>
+
+  <aside class="notes">
+    <span class="tag">Prototipo · datos inventados</span>
+    <h1>Caudal en el móvil</h1>
+    <p>Así quedaría la app en el iPhone. Es interactivo: toca las pestañas de abajo, el <strong>+</strong>, «Por revisar», los filtros, el mes y tu inicial.</p>
+    <ul>
+      <li><strong>Barra de abajo</strong> con Patrimonio, Movimientos, Inversiones y Más, al alcance del pulgar. Desaparecen la barra negra de arriba y las pestañas repetidas.</li>
+      <li><strong>Cabecera mínima:</strong> título, mes y tu inicial. Lo de las copias (pendrive y Drive) pasa al punto verde de la inicial y a «Más». «Imprimir / PDF» no sale en el móvil.</li>
+      <li><strong>Botón +</strong> en el centro: importar extracto, añadir movimiento o añadir compra / venta.</li>
+      <li><strong>Una cifra grande por pestaña</strong> y el resto en tarjetas de dos en dos, en vez de cuatro indicadores uno debajo de otro.</li>
+      <li><strong>Movimientos como lista</strong> agrupada por día, en lugar de una tabla que no cabe. Filtros como chips que se deslizan.</li>
+      <li><strong>Revisar uno a uno</strong> en una hoja que sube desde abajo, con la sugerencia ya marcada.</li>
+      <li><strong>Gráficos más cortos:</strong> 6 meses en Movimientos en vez de 12.</li>
+      <li>En el ordenador <strong>no cambia nada</strong>: esto solo se aplica por debajo de unos 760 px de ancho.</li>
+    </ul>
+    <div class="ask">
+      <strong>Para decidir</strong>
+      <p>¿Te gusta la barra de abajo con el + en el centro? ¿Quitarías o moverías algo de cada pestaña? ¿Algo de lo que hay ahora que no quieras perder en el móvil?</p>
+    </div>
+  </aside>
+</div>
+
+<script>
+(() => {
+  const eur = (n, d = 0) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: 'always' }).format(n);
+  const sign = (n, d = 2) => (n > 0 ? '+' : n < 0 ? '−' : '') + eur(Math.abs(n), d);
+  const $ = (s) => document.querySelector(s);
+
+  // ---------- Datos inventados ----------
+  const evolution = [39100, 39650, 40480, 40120, 41300, 42050, 42900, 43400, 44700, 46050, 47110, 48320];
+  const entities = [
+    { n: 'Trade Republic', s: 'Invertido 17.500 € · efectivo 3.800 €', v: 21300, c: 'var(--inv)', i: 'TR' },
+    { n: 'Scalable Capital', s: 'Invertido', v: 15950, c: 'var(--inv)', i: 'SC' },
+    { n: 'imagin', s: 'Cuenta corriente', v: 9120, c: 'var(--liq)', i: 'im' },
+    { n: 'Wise', s: 'Cuenta corriente', v: 1950, c: 'var(--liq)', i: 'W' },
+  ];
+  const types = [
+    { n: 'ETF', v: 30950, c: 'var(--inv)' },
+    { n: 'Efectivo', v: 11070, c: 'var(--liq)' },
+    { n: 'Fondo monetario', v: 3800, c: 'var(--accent)' },
+    { n: 'Cripto', v: 2500, c: 'var(--purple)' },
+  ];
+  const months6 = [['jun', 1820, 1390], ['jul', 1850, 1640], ['ago', 1850, 1980], ['sep', 1850, 1120], ['oct', 1900, 1270], ['nov', 1850, 1210]];
+  const budgets = [
+    { n: 'Supermercado', g: 228, b: 250 },
+    { n: 'Comida fuera', g: 135, b: 120 },
+    { n: 'Transporte', g: 58, b: 90 },
+    { n: 'Ocio', g: 41, b: 80 },
+  ];
+  const cats = {
+    super: ['Supermercado', 'var(--good-bg)', 'var(--good)', 'SU'],
+    fuera: ['Comida fuera', 'var(--warn-bg)', 'var(--warn)', 'CF'],
+    trans: ['Transporte', 'var(--info-bg)', 'var(--info)', 'TR'],
+    subs: ['Suscripciones', 'var(--purple-bg)', 'var(--purple)', 'SB'],
+    nom: ['Nómina', 'var(--good-bg)', 'var(--good)', 'NO'],
+    ocio: ['Ocio', 'var(--info-bg)', 'var(--info)', 'OC'],
+    int: ['Interna', 'var(--soft)', 'var(--muted)', '⇄'],
+    rev: ['Por revisar', 'var(--warn-bg)', 'var(--warn)', '?'],
+  };
+  const txs = [
+    { id: 1, d: '28 nov', desc: 'MERCADONA AV. CATALUNYA', acc: 'imagin', a: -42.35, c: 'super', st: 'auto' },
+    { id: 2, d: '28 nov', desc: 'BIZUM ENVIAT · Pàdel dissabte', acc: 'imagin', a: -15, c: 'rev', st: 'review', sug: 'ocio' },
+    { id: 3, d: '27 nov', desc: 'Recarga Wise', acc: 'imagin → Wise', a: -200, c: 'int', st: 'internal' },
+    { id: 4, d: '27 nov', desc: 'Bar Can Pep', acc: 'Wise', a: -12.8, c: 'fuera', st: 'auto', tag: 'cumple Marta' },
+    { id: 5, d: '26 nov', desc: 'RENFE VIAJEROS', acc: 'imagin', a: -23.4, c: 'trans', st: 'auto' },
+    { id: 6, d: '26 nov', desc: 'BIZUM REBUT · sopar', acc: 'imagin', a: 18, c: 'rev', st: 'review', sug: 'fuera' },
+    { id: 7, d: '25 nov', desc: 'NÒMINA EMPRESA EXEMPLE SL', acc: 'imagin', a: 1450, c: 'nom', st: 'auto' },
+    { id: 8, d: '24 nov', desc: 'Spotify', acc: 'Wise', a: -10.99, c: 'subs', st: 'manual' },
+    { id: 9, d: '24 nov', desc: 'enviament de dine', acc: 'imagin', a: -30, c: 'rev', st: 'review', sug: null },
+    { id: 10, d: '23 nov', desc: 'Bonpreu Esclat', acc: 'imagin', a: -31.1, c: 'super', st: 'auto' },
+  ];
+  const positions = [
+    { n: 'iShares Core MSCI World', t: 'IWDA · ETF', v: 19400, p: 14.1 },
+    { n: 'iShares Core S&P 500', t: 'SXR8 · ETF', v: 9200, p: 16.3 },
+    { n: 'Bitcoin', t: 'BTC · Cripto', v: 2500, p: 22.0 },
+    { n: 'iShares MSCI EM IMI', t: 'EIMI · ETF', v: 2350, p: -3.2 },
+  ];
+  const contrib = [300, 300, 350, 300, 300, 400, 300, 350, 300, 400, 350, 350];
+  const bench = [['Tu cartera', 33450, null], ['Todo en IWDA', 33120, -330], ['Todo en SXR8', 34010, 560], ['Todo en XEON', 30720, -2730]];
+
+  // ---------- Patrimonio ----------
+  (function drawSpark() {
+    const W = 340, H = 86, pad = 6, min = Math.min(...evolution), max = Math.max(...evolution);
+    const x = (i) => pad + (i * (W - 2 * pad)) / (evolution.length - 1);
+    const y = (v) => H - pad - ((v - min) / (max - min)) * (H - 2 * pad - 8);
+    const pts = evolution.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`);
+    $('#spark').innerHTML =
+      `<path d="M${pts.join(' L')} L${x(evolution.length - 1)},${H} L${x(0)},${H} Z" fill="var(--accent)" fill-opacity=".12"/>` +
+      `<path d="M${pts.join(' L')}" fill="none" stroke="var(--accent)" stroke-width="2.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>` +
+      `<circle cx="${x(evolution.length - 1)}" cy="${y(evolution.at(-1))}" r="3.5" fill="var(--accent)"/>`;
+  })();
+  $('#entities').innerHTML = entities.map((e) => `
+    <div class="rowi"><span class="ico" style="background:var(--soft);color:${e.c}">${e.i}</span>
+      <div class="main"><span class="t">${e.n}</span><span class="s">${e.s}</span></div>
+      <div class="amt num">${eur(e.v)}</div></div>`).join('');
+  const total = types.reduce((s, t) => s + t.v, 0);
+  $('#types').innerHTML = types.map((t) => `
+    <div class="rowi" style="min-height:44px"><div class="main" style="gap:6px">
+      <div class="legend"><span><i class="dot" style="background:${t.c}"></i>${t.n}</span><strong class="num">${eur(t.v)} · ${(100 * t.v / total).toFixed(1).replace('.', ',')} %</strong></div>
+      <div class="bar"><div style="width:${100 * t.v / total}%;background:${t.c}"></div></div></div></div>`).join('');
+
+  // ---------- Movimientos ----------
+  const maxM = Math.max(...months6.flatMap((m) => [m[1], m[2]]));
+  $('#cols').innerHTML = months6.map((m, i) => `
+    <div class="col ${i === 5 ? 'on' : ''}"><div class="pair">
+      <div style="height:${100 * m[1] / maxM}%;background:var(--accent)"></div>
+      <div style="height:${100 * m[2] / maxM}%;background:var(--exp)"></div></div><span>${m[0]}</span></div>`).join('');
+  $('#budgets').innerHTML = budgets.map((b) => {
+    const r = b.g / b.b, st = r > 1 ? ['bad', 'Superado'] : r >= 0.9 ? ['warn', 'Al límite'] : ['good', 'OK'];
+    const col = r > 1 ? 'var(--bad)' : r >= 0.9 ? 'var(--exp)' : 'var(--accent)';
+    return `<div style="display:flex;flex-direction:column;gap:6px">
+      <div class="legend"><strong>${b.n}</strong><span class="num"><span class="pill ${st[0]}">${st[1]}</span> ${eur(b.g)} / ${eur(b.b)}</span></div>
+      <div class="bar"><div style="width:${Math.min(100, 100 * r)}%;background:${col}"></div></div></div>`;
+  }).join('');
+
+  const filters = [['todos', 'Todos'], ['review', 'Por revisar'], ['gastos', 'Gastos'], ['ingresos', 'Ingresos'], ['internal', 'Internas']];
+  let filter = 'todos';
+  function renderFilters() {
+    $('#filters').innerHTML = filters.map(([k, l]) => `<button class="chip ${k === filter ? 'on' : ''}" data-f="${k}" type="button">${l}</button>`).join('');
+  }
+  function renderTx() {
+    const q = $('#q').value.trim().toLowerCase();
+    const list = txs.filter((t) => {
+      if (q && !(t.desc + ' ' + (t.tag || '')).toLowerCase().includes(q)) return false;
+      if (filter === 'review') return t.st === 'review';
+      if (filter === 'internal') return t.st === 'internal';
+      if (filter === 'gastos') return t.a < 0 && t.st !== 'internal';
+      if (filter === 'ingresos') return t.a > 0 && t.st !== 'internal';
+      return true;
+    });
+    if (!list.length) { $('#txList').innerHTML = '<div class="card muted" style="text-align:center">No hay movimientos con ese filtro.</div>'; return; }
+    const days = [...new Set(list.map((t) => t.d))];
+    $('#txList').innerHTML = days.map((d) => {
+      const items = list.filter((t) => t.d === d);
+      const sum = items.filter((t) => t.st !== 'internal').reduce((s, t) => s + t.a, 0);
+      return `<div class="day"><span>${d}</span><span class="num">${sign(sum)}</span></div>
+      <div class="card" style="padding:2px 14px"><div class="rows">${items.map((t) => {
+        const c = cats[t.c];
+        const badge = t.st === 'review' ? '<span class="pill warn">Revisar</span>' : t.st === 'internal' ? '<span class="pill neutral">Interna</span>' : t.tag ? `<span class="pill info">#${t.tag}</span>` : '';
+        return `<button class="rowi" data-tx="${t.id}" type="button" style="width:100%;border-left:0;border-right:0;border-bottom:0;background:none;text-align:left;cursor:pointer">
+          <span class="ico" style="background:${c[1]};color:${c[2]}">${c[3]}</span>
+          <span class="main"><span class="t">${t.desc}</span><span class="s">${c[0]} · ${t.acc}</span></span>
+          <span class="amt"><span class="num ${t.a > 0 ? 'pos' : ''}" style="${t.st === 'internal' ? 'color:var(--muted)' : ''}">${sign(t.a)}</span>${badge}</span></button>`;
+      }).join('')}</div></div>`;
+    }).join('');
+  }
+  $('#filters').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (!b) return; filter = b.dataset.f; renderFilters(); renderTx(); });
+  $('#q').addEventListener('input', renderTx);
+  renderFilters(); renderTx();
+
+  // ---------- Inversiones ----------
+  $('#positions').innerHTML = positions.map((p) => `
+    <div class="rowi"><span class="ico" style="background:var(--info-bg);color:var(--inv)">${p.t.slice(0, 2)}</span>
+      <div class="main"><span class="t">${p.n}</span><span class="s">${p.t}</span></div>
+      <div class="amt"><span class="num">${eur(p.v)}</span><span class="pill ${p.p >= 0 ? 'good' : 'bad'}">${p.p >= 0 ? '+' : '−'}${Math.abs(p.p).toFixed(1).replace('.', ',')} %</span></div></div>`).join('');
+  const mC = Math.max(...contrib), ml = ['d', 'e', 'f', 'm', 'a', 'm', 'j', 'j', 'a', 's', 'o', 'n'];
+  $('#contrib').innerHTML = contrib.map((v, i) => `<div class="col ${i === 11 ? 'on' : ''}"><div class="pair"><div style="width:70%;height:${100 * v / mC}%;background:var(--inv)"></div></div><span>${ml[i]}</span></div>`).join('');
+  $('#bench').innerHTML = bench.map(([n, v, d]) => `
+    <div class="rowi" style="min-height:44px"><div class="main"><span class="t">${n}</span></div>
+      <div class="amt"><span class="num">${eur(v)}</span>${d === null ? '' : `<span class="pill ${d >= 0 ? 'good' : 'neutral'}">${d >= 0 ? '+' : '−'}${eur(Math.abs(d))}</span>`}</div></div>`).join('');
+
+  // ---------- Más ----------
+  const more = [['Revisar movimientos', '3 pendientes'], ['Importar extracto', 'imagin o Wise'], ['Pagos recurrentes', '64,97 €/mes'], ['Previsión de diciembre', '1.180 €'], ['Ganancias por año', '2026'], ['Categorías y reglas', ''], ['Copias de seguridad', 'hace 2 h'], ['Apariencia', 'Automático'], ['Ajustes', '']];
+  $('#more').innerHTML = more.map(([t, s]) => `<div class="rowi" style="min-height:52px"><div class="main"><span class="t">${t}</span></div><span class="muted" style="font-size:13px">${s}</span>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" style="color:var(--muted)"><path d="M9 6l6 6-6 6"/></svg></div>`).join('');
+
+  // ---------- Navegación ----------
+  const titles = { patrimonio: 'Patrimonio', movimientos: 'Movimientos', inversiones: 'Inversiones', mas: 'Más' };
+  function go(name) {
+    document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.dataset.screen !== name; });
+    document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', t.dataset.go === name));
+    $('#title').textContent = titles[name];
+    $('#monthBtn').hidden = name === 'mas';
+    $('#scroll').scrollTop = 0;
+    try { localStorage.setItem('caudal-movil-tab', name); } catch (e) { /* sin almacenamiento */ }
+  }
+  document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => go(t.dataset.go)));
+  try { const saved = localStorage.getItem('caudal-movil-tab'); if (saved && titles[saved]) go(saved); } catch (e) { /* sin almacenamiento */ }
+
+  // ---------- Hoja inferior ----------
+  const sheet = $('#sheet'), scrim = $('#scrim');
+  function open(html) { sheet.innerHTML = '<div class="grab"></div>' + html; sheet.classList.add('open'); scrim.classList.add('open'); }
+  function close() { sheet.classList.remove('open'); scrim.classList.remove('open'); }
+  scrim.addEventListener('click', close);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+
+  const actIcon = (path, bg, fg) => `<span class="ico" style="background:${bg};color:${fg}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${path}</svg></span>`;
+  $('#plusBtn').addEventListener('click', () => open(`
+    <h2 id="sheetTitle">Añadir</h2>
+    <button class="act" type="button" data-close>${actIcon('<path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/>', 'var(--good-bg)', 'var(--good)')}<span class="main"><strong>Importar extracto</strong><span>Excel de imagin o de Wise</span></span></button>
+    <button class="act" type="button" data-close>${actIcon('<path d="M12 5v14M5 12h14"/>', 'var(--warn-bg)', 'var(--warn)')}<span class="main"><strong>Añadir movimiento</strong><span>Un gasto o ingreso a mano</span></span></button>
+    <button class="act" type="button" data-close>${actIcon('<path d="M3 17l6-6 4 4 8-8"/>', 'var(--info-bg)', 'var(--inv)')}<span class="main"><strong>Añadir compra / venta</strong><span>Operación en Trade Republic o Scalable</span></span></button>`));
+
+  $('#monthBtn').addEventListener('click', () => open(`
+    <h2 id="sheetTitle">Mes</h2>
+    <div class="cat-grid">${['nov 2026', 'oct 2026', 'sep 2026', 'ago 2026', 'jul 2026', 'jun 2026'].map((m, i) => `<button class="cat ${i === 0 ? 'sug' : ''}" type="button" data-close>${m}</button>`).join('')}</div>`));
+
+  $('#meBtn').addEventListener('click', () => open(`
+    <h2 id="sheetTitle">Gerard</h2>
+    <div class="card" style="background:var(--bg)"><div class="legend"><span>Última copia</span><strong>hoy 11:40</strong></div>
+      <div class="legend"><span>Pendrive</span><span class="pill good">✓ guardada</span></div>
+      <div class="legend"><span>Google Drive</span><span class="pill good">✓ subida</span></div></div>
+    <button class="btn ghost" type="button" data-close>Cerrar sesión</button>`));
+
+  // Revisar uno a uno
+  let queue = [];
+  function reviewNext() {
+    const t = queue[0];
+    if (!t) { open(`<h2 id="sheetTitle">Todo revisado</h2><p class="muted" style="margin:0">No queda nada por revisar este mes.</p><button class="btn" type="button" data-close>Hecho</button>`); return; }
+    const keys = ['super', 'fuera', 'trans', 'ocio', 'subs', 'nom'];
+    const left = txs.filter((x) => x.st === 'review').length;
+    open(`
+      <div class="legend"><span class="muted" style="font-weight:700">Por revisar · quedan ${left}</span><span class="muted">${t.d} · ${t.acc}</span></div>
+      <h2 id="sheetTitle" style="font-size:20px">${t.desc}</h2>
+      <div class="num" style="font-size:32px;font-weight:700;${t.a > 0 ? 'color:var(--good)' : ''}">${sign(t.a)}</div>
+      ${t.sug ? `<span class="muted" style="font-size:13px">Parece <strong style="color:var(--ink)">${cats[t.sug][0]}</strong> · 82 %</span>` : '<span class="muted" style="font-size:13px">Sin sugerencia: elige una categoría.</span>'}
+      <div class="cat-grid">${keys.map((k) => `<button class="cat ${k === t.sug ? 'sug' : ''}" type="button" data-cat="${k}">${cats[k][0]}</button>`).join('')}</div>
+      <label style="display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600"><input type="checkbox" id="always" style="width:20px;height:20px">Aplicar siempre a «${t.desc.split(' ')[0]}»</label>
+      <button class="btn ghost" type="button" data-skip>Saltar</button>`);
+  }
+  function startReview(first) {
+    queue = txs.filter((x) => x.st === 'review');
+    if (first) queue.sort((a, b) => (a.id === first ? -1 : b.id === first ? 1 : 0));
+    reviewNext();
+  }
+  $('#reviewBtn').addEventListener('click', () => startReview());
+  $('#txList').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tx]'); if (!b) return;
+    const t = txs.find((x) => x.id === +b.dataset.tx);
+    if (t.st === 'review') { startReview(t.id); return; }
+    open(`<h2 id="sheetTitle">${t.desc}</h2><div class="num" style="font-size:28px;font-weight:700">${sign(t.a)}</div>
+      <div class="card" style="background:var(--bg);gap:8px">
+        <div class="legend"><span class="muted">Fecha</span><strong>${t.d}</strong></div>
+        <div class="legend"><span class="muted">Cuenta</span><strong>${t.acc}</strong></div>
+        <div class="legend"><span class="muted">Categoría</span><strong>${cats[t.c][0]}</strong></div>
+        ${t.tag ? `<div class="legend"><span class="muted">Etiqueta</span><strong>#${t.tag}</strong></div>` : ''}</div>
+      <button class="btn" type="button" data-close>Editar</button>`);
+  });
+
+  function updateCounts() {
+    const n = txs.filter((x) => x.st === 'review').length;
+    $('#reviewN').textContent = n; $('#navBadge').textContent = n;
+    $('#navBadge').hidden = n === 0; $('#reviewBtn').hidden = n === 0;
+  }
+  sheet.addEventListener('click', (e) => {
+    if (e.target.closest('[data-close]')) { close(); return; }
+    const c = e.target.closest('[data-cat]');
+    if (c) { const t = queue.shift(); t.c = c.dataset.cat; t.st = 'manual'; updateCounts(); renderTx(); reviewNext(); return; }
+    if (e.target.closest('[data-skip]')) { queue.push(queue.shift()); if (queue.length === 1 && queue[0].st !== 'review') queue = []; reviewNext(); }
+  });
+})();
+</script>
+</body>
+</html>
