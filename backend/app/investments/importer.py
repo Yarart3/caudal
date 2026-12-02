@@ -97,8 +97,9 @@ def import_template(
                     op.row,
                     "identificador",
                     op.identifier,
-                    f"Fila {op.row}: no tienes ningún producto «{op.identifier}»: "
-                    "créalo antes en Productos",
+                    f"Fila {op.row}: no tienes ningún producto «{op.identifier}»"
+                    + (f" ({op.name})" if op.name else "")
+                    + ": créalo antes en Productos",
                 )
             )
             continue

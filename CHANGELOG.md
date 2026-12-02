@@ -2,6 +2,14 @@
 
 Aquí se apunta qué se hace en cada fase. El formato está en `CLAUDE.md` (sección 9).
 
+## [Sin publicar] · Fase R, R.6c: CSV de Scalable (2026-12-02)
+### Añadido
+- En Inversiones → Importar historial se puede subir **tal cual el CSV de transacciones de Scalable Capital** (Broker → Transacciones → Exportar). Compras con la comisión sumada al importe, ventas con la comisión y el impuesto restados, dividendos; se saltan las canceladas, los traspasos de depósito y los ingresos y retiradas de dinero. Misma vista previa, «todo o nada» y sin duplicados que la plantilla.
+- Si falta un producto, el error dice su ISIN y su nombre.
+- 6 tests nuevos con un CSV inventado (774 en total).
+### Notas
+- El formato se vio con un script que solo enseña la forma de cada columna (dígitos → 9, letras → A), sin leer los datos reales. Probado en local con el archivo real: 36 operaciones, 0 errores.
+
 ## [Sin publicar] · Fase R, R.6b: Bizum con categoría (2026-12-02)
 ### Cambiado
 - Los Bizum de imagin ya no van a Revisar: `BIZUM ENVIAT` → **Bizum enviado** (categoría de gasto nueva) y `BIZUM REBUT` → **Bizum recibido**. La migración `0012` lo aplica a los usuarios que ya existían (crea la categoría, da categoría a las dos reglas del sistema si seguían sin ella y categoriza sus Bizum por revisar). Decisión de Gerard.
