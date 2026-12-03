@@ -3,19 +3,64 @@
 Productos, precios y operaciones inventados, escritos directamente en la BD (sin Yahoo).
 """
 
-from datetime import date, datetime, timedelta
+import json
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 
 import pytest
 
 from app.api.portfolio import range_start
+from app.api.products import yahoo_client
 from app.db import SessionLocal
+from app.investments import intraday
 from app.investments.calc import DayValue, period_result
 from app.investments.operations import TZ
-from app.models import Price
+from app.main import app
+from app.models import Price, Product
+from app.prices.yahoo import YahooClient
 from tests.test_portfolio import account, op, product, user
 
 D = Decimal
+
+
+# ---------------------------------------------------------------- Yahoo simulado
+
+
+class FakeYahoo:
+    """Responde a /chart con los precios de `quotes[símbolo]` = [(datetime, precio)]."""
+
+    def __init__(self, quotes: dict[str, list[tuple[datetime, str]]], previous: str = "10"):
+        self.quotes = quotes
+        self.previous = previous
+        self.urls: list[str] = []
+
+    def __call__(self, url: str, timeout: float) -> bytes:
+        self.urls.append(url)
+        symbol = url.split("/chart/")[1].split("?")[0]
+        rows = self.quotes.get(symbol)
+        if rows is None:
+            return json.dumps({"chart": {"result": None, "error": {"code": "Not Found"}}}).encode()
+        result = {
+            "meta": {
+                "currency": "EUR",
+                "exchangeTimezoneName": "Europe/Madrid",
+                "chartPreviousClose": float(self.previous),
+            },
+            "timestamp": [int(m.timestamp()) for m, _ in rows],
+            "indicators": {"quote": [{"close": [float(p) for _, p in rows]}]},
+        }
+        return json.dumps({"chart": {"result": [result]}}).encode()
+
+
+@pytest.fixture(autouse=True)
+def fake_yahoo():
+    """Por defecto, Yahoo no conoce nada (se usa el gráfico de un punto por día)."""
+    fake = FakeYahoo({})
+    app.dependency_overrides[yahoo_client] = lambda: YahooClient(fake)
+    intraday.clear_cache()
+    yield fake
+    app.dependency_overrides.pop(yahoo_client, None)
+    intraday.clear_cache()
 
 
 def series(*rows: tuple[str, str, str]) -> list[DayValue]:
@@ -179,3 +224,90 @@ def test_chart_spending_account_is_422(login):
     imagin = client.post("/api/accounts", json={"name": "imagin", "kind": "spending"}).json()
     res = client.get("/api/investments/chart", params={"account_id": imagin["id"]})
     assert res.status_code == 422
+
+
+# ---------------------------------------------------------------- Día y Semana con hora
+
+
+def at(day: date, hour: int, minute: int = 0) -> datetime:
+    return datetime.combine(day, time(hour, minute), tzinfo=TZ)
+
+
+def test_day_curve_every_10_minutes(two_accounts, fake_yahoo):
+    today = two_accounts["today"]
+    yesterday = today - timedelta(days=1)
+    fake_yahoo.quotes["AAA.DE"] = [
+        (at(yesterday, 17, 30), "12"),  # cierre de ayer: el punto de partida
+        (at(today, 9, 0), "12"),
+        (at(today, 9, 5), "12.5"),
+        (at(today, 9, 10), "13"),
+        (at(today, 9, 15), "13"),
+    ]
+    body = two_accounts["client"].get("/api/investments/chart", params={"range": "day"}).json()
+    assert body["intraday"] is True
+    assert body["start"] == yesterday.isoformat()
+    # 15 participaciones: 9:00-9:10 → 12,5 (+7,50); 9:10-9:20 → 13 (+15)
+    assert [p["gain"] for p in body["points"]] == ["0", "7.50", "15.00"]
+    # Cada punto, con la hora del último precio de su tramo
+    assert [p["time"][11:16] for p in body["points"]] == ["09:00", "09:05", "09:15"]
+    assert body["gain"] == "15.00"
+    assert body["gain_pct"] == "0.083333"  # 15 / (15 × 12)
+    assert body["missing"] == []
+    # A Yahoo solo le llega el símbolo
+    assert all("AAA.DE" in u and "range=5d" in u and "interval=5m" in u for u in fake_yahoo.urls)
+
+
+def test_day_curve_for_one_account(two_accounts, fake_yahoo):
+    today = two_accounts["today"]
+    fake_yahoo.quotes["AAA.DE"] = [
+        (at(today - timedelta(days=1), 17, 30), "12"),
+        (at(today, 9, 0), "13"),
+    ]
+    body = (
+        two_accounts["client"]
+        .get("/api/investments/chart", params={"range": "day", "account_id": two_accounts["tr"]})
+        .json()
+    )
+    assert body["gain"] == "5.00"  # 5 participaciones × 1 €
+
+
+def test_week_curve_every_hour(two_accounts, fake_yahoo):
+    today = two_accounts["today"]
+    fake_yahoo.previous = "10"  # cierre antes de la semana
+    fake_yahoo.quotes["AAA.DE"] = [
+        (at(today - timedelta(days=2), 10, 0), "10"),
+        (at(today - timedelta(days=2), 10, 30), "11"),
+        (at(today, 10, 0), "12"),
+    ]
+    body = two_accounts["client"].get("/api/investments/chart", params={"range": "week"}).json()
+    assert body["intraday"] is True
+    assert body["points"][-1]["gain"] == "30.00"  # 15 × (12 − 10)
+    assert "interval=60m" in fake_yahoo.urls[0]
+
+
+def test_a_buy_today_is_not_a_gain(two_accounts, fake_yahoo):
+    today = two_accounts["today"]
+    with SessionLocal() as db:
+        from app.models import Account
+
+        tr = db.get(Account, two_accounts["tr"])
+        etf = db.get(Product, fake_product_id(db))
+        op(db, tr, etf, today, "buy", "120.00", "10")  # 10 a 12 € hoy
+    fake_yahoo.quotes["AAA.DE"] = [
+        (at(today - timedelta(days=1), 17, 30), "12"),
+        (at(today, 9, 0), "12"),
+    ]
+    body = two_accounts["client"].get("/api/investments/chart", params={"range": "day"}).json()
+    assert body["gain"] == "0.00"
+
+
+def test_without_yahoo_falls_back_to_one_point_per_day(two_accounts):
+    body = two_accounts["client"].get("/api/investments/chart", params={"range": "week"}).json()
+    assert body["intraday"] is False
+    assert all(p["time"] is None for p in body["points"])
+
+
+def fake_product_id(db) -> int:
+    from sqlalchemy import select
+
+    return db.scalar(select(Product.id).where(Product.source_id == "AAA.DE"))

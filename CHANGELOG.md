@@ -6,6 +6,7 @@ Aquí se apunta qué se hace en cada fase. El formato está en `CLAUDE.md` (secc
 ### Añadido
 - Gráfico «Ganado o perdido» debajo de los indicadores de Inversiones: elige cuenta (o todas) y periodo (Día, Semana, Mes, Año, Todo); se recuerda. Muestra la ganancia acumulada del periodo sin contar lo aportado, en verde o rojo, con el resultado en € y % y el de cada día al pasar el dedo o el ratón.
 - `GET /api/investments/chart` y 19 tests nuevos (cálculo, periodos y aislamiento; 799 en total).
+- «Día» con un punto cada 10 minutos y «Semana» cada hora, con la cotización de Yahoo dentro del día (como Scalable y Trade Republic); cada punto enseña su hora. Si Yahoo no responde, vuelve a un punto por día. 5 tests más con un Yahoo simulado (804 en total).
 
 ## [Sin publicar] · Fase R, R.6f: ordenar las posiciones (2026-12-03)
 ### Añadido

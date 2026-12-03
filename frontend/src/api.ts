@@ -508,7 +508,10 @@ export type InvestmentChart = {
   end: string;
   gain: string;
   gain_pct: string | null;
-  points: { date: string; gain: string }[];
+  /** `time` solo en «Día» y «Semana» con cotización de Yahoo (`intraday`) */
+  points: { date: string; time: string | null; gain: string }[];
+  intraday: boolean;
+  missing: string[];
 };
 
 export type BenchmarkItem = {

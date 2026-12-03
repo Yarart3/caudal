@@ -109,7 +109,7 @@ export function InvestmentChartCard({
       <div className="between" style={{ alignItems: 'flex-start' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span className="muted" style={{ fontSize: 13 }}>
-            {shown ? formatDate(shown.date) : `Ganado o perdido ${range.phrase}`}
+            {shown ? pointLabel(shown) : `Ganado o perdido ${range.phrase}`}
           </span>
           <strong
             className="num"
@@ -237,14 +237,26 @@ export function InvestmentChartCard({
             )}
           </svg>
           <div className="between muted" style={{ fontSize: 12 }}>
-            <span>{formatDate(data.points[0].date)}</span>
-            <span>{formatDate(data.points[data.points.length - 1].date)}</span>
+            <span>{pointLabel(data.points[0])}</span>
+            <span>{pointLabel(data.points[data.points.length - 1])}</span>
           </div>
-          {choice.range === 'day' && (
+          {data.intraday ? (
             <span className="muted" style={{ fontSize: 12 }}>
-              Respecto al cierre de ayer. Hay un precio por día, así que no hay curva dentro del
-              día.
+              {choice.range === 'day'
+                ? 'Desde el cierre anterior, un punto cada 10 minutos.'
+                : 'Últimos 5 días con mercado, un punto cada hora.'}{' '}
+              Precios de Yahoo con unos 15 minutos de retraso: pueden diferir un poco de los del
+              broker.
+              {data.missing.length > 0 &&
+                ` Sin cotización ahora mismo: ${data.missing.join(', ')} (cuenta con su último cierre).`}
             </span>
+          ) : (
+            choice.range === 'day' && (
+              <span className="muted" style={{ fontSize: 12 }}>
+                Respecto al cierre de ayer. Yahoo no ha dado la cotización de hoy: prueba en un
+                rato.
+              </span>
+            )
           )}
         </>
       )}
@@ -266,4 +278,19 @@ function layout(values: number[]) {
     .join(' ');
   const area = `${line} L${xs[xs.length - 1].toFixed(1)},${zero.toFixed(1)} L${xs[0].toFixed(1)},${zero.toFixed(1)} Z`;
   return { xs, zero, line, area };
+}
+
+const TIME = new Intl.DateTimeFormat('es-ES', {
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'Europe/Madrid',
+});
+const WEEKDAY = new Intl.DateTimeFormat('es-ES', { weekday: 'short', timeZone: 'Europe/Madrid' });
+
+/** «03/12/2026», o con hora si el punto la tiene: «mié 03/12 · 10:20» */
+function pointLabel(point: { date: string; time: string | null }): string {
+  if (!point.time) return formatDate(point.date);
+  const moment = new Date(point.time);
+  const [, month, day] = point.date.split('-');
+  return `${WEEKDAY.format(moment)} ${day}/${month} · ${TIME.format(moment)}`;
 }

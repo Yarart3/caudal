@@ -65,6 +65,16 @@ class History:
 
 
 @dataclass(frozen=True)
+class Intraday:
+    """Cotización dentro del día (R.6g): puntos con hora y el cierre anterior a la serie."""
+
+    currency: str
+    tz: ZoneInfo
+    previous_close: Decimal | None
+    points: list[tuple[datetime, Decimal]]
+
+
+@dataclass(frozen=True)
 class Listing:
     """Un resultado del buscador: todavía sin precio (eso lo da `quote`)."""
 
@@ -203,6 +213,18 @@ class YahooClient:
         by_day = {_day(stamp, tz): price for stamp, price in series}  # el último del día gana
         closes = [DailyClose(day, by_day[day]) for day in sorted(by_day)]
         return History(str(meta.get("currency") or "EUR"), closes)
+
+    def intraday(self, symbol: str, range_: str = "5d", interval: str = "5m") -> Intraday:
+        """Precios cada `interval` de los últimos `range_` días de mercado (~15 min de retraso
+        en las bolsas). `previous_close` es el cierre de antes del primer punto."""
+        meta, series = self._chart(symbol, {"range": range_, "interval": interval})
+        tz = _timezone(meta)
+        return Intraday(
+            currency=str(meta.get("currency") or "EUR"),
+            tz=tz,
+            previous_close=_price(meta.get("chartPreviousClose")),
+            points=[(datetime.fromtimestamp(stamp, tz), price) for stamp, price in series],
+        )
 
     def search(self, text: str, count: int = 10) -> list[Listing]:
         """Símbolos que Yahoo asocia a un ISIN, ticker o nombre."""

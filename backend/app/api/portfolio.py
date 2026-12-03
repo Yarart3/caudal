@@ -22,15 +22,18 @@ from sqlalchemy.orm import Session
 
 from app.api.investments import _own_investment_account
 from app.api.prices import prices_settings
+from app.api.products import yahoo_client
 from app.auth.deps import current_user
 from app.config import Settings
 from app.db import get_db
 from app.investments.benchmark import BENCHMARKS, BenchmarkPrices, simulate
 from app.investments.calc import cents, period_result
+from app.investments.intraday import intraday_result
 from app.investments.operations import TZ
 from app.investments.portfolio import build, summarize
 from app.investments.realized import realized_by_year
 from app.models import User
+from app.prices.yahoo import YahooClient
 
 router = APIRouter(prefix="/api/investments", tags=["investments"])
 
@@ -299,6 +302,7 @@ def range_start(today: date, period: str) -> date:
 
 class ChartPointOut(BaseModel):
     date: date
+    time: datetime | None = None  # en «Día» y «Semana», la hora del punto
     gain: Num
 
 
@@ -310,6 +314,8 @@ class ChartOut(BaseModel):
     gain: Num
     gain_pct: Num | None
     points: list[ChartPointOut]
+    intraday: bool = False  # puntos cada 10 min (Día) o cada hora (Semana)
+    missing: list[str] = []  # productos sin cotización de Yahoo en ese rato
 
 
 @router.get("/chart")
@@ -319,10 +325,26 @@ def get_chart(
     long_term: bool = False,
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
+    yahoo: YahooClient = Depends(yahoo_client),
 ) -> ChartOut:
     if account_id is not None:
         _own_investment_account(db, user, account_id)  # 404 si no es suya
     today = datetime.now(TZ).date()
+    if period in ("day", "week"):
+        live = intraday_result(db, yahoo, user.id, period, account_id, long_term)
+        if live is not None and len(live.points) >= 2:
+            return ChartOut(
+                range=period,
+                account_id=account_id,
+                start=live.start,
+                end=live.points[-1][0].date(),
+                gain=live.gain,
+                gain_pct=_rate(live.gain_pct),
+                points=[ChartPointOut(date=m.date(), time=m, gain=g) for m, g in live.points],
+                intraday=True,
+                missing=live.missing,
+            )
+        # Sin cotización de Yahoo (o sin operaciones): lo de siempre, un punto por día
     portfolio = build(db, user.id, today, long_term_only=long_term, account_id=account_id)
     result = period_result(portfolio.series, range_start(today, period))
     if result is None:
