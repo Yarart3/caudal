@@ -304,6 +304,7 @@ class ChartPointOut(BaseModel):
     date: date
     time: datetime | None = None  # en «Día» y «Semana», la hora del punto
     gain: Num
+    value: Num  # valor de la cartera (o de la cuenta) en ese punto
 
 
 class ChartOut(BaseModel):
@@ -340,7 +341,10 @@ def get_chart(
                 end=live.points[-1][0].date(),
                 gain=live.gain,
                 gain_pct=_rate(live.gain_pct),
-                points=[ChartPointOut(date=m.date(), time=m, gain=g) for m, g in live.points],
+                points=[
+                    ChartPointOut(date=m.date(), time=m, gain=g, value=v)
+                    for (m, g), v in zip(live.points, live.values, strict=True)
+                ],
                 intraday=True,
                 missing=live.missing,
             )
@@ -359,5 +363,8 @@ def get_chart(
         end=today,
         gain=result.gain,
         gain_pct=_rate(result.gain_pct),
-        points=[ChartPointOut(date=d, gain=g) for d, g in result.points],
+        points=[
+            ChartPointOut(date=d, gain=g, value=v)
+            for (d, g), v in zip(result.points, result.values, strict=True)
+        ],
     )

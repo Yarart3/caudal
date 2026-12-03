@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type PointerEvent } from 'react';
 import { api, errorMessage, type Account, type ChartRange, type InvestmentChart } from '../api';
 import { onDataChanged } from '../events';
-import { formatDate, formatPercent, formatSigned } from '../format';
+import { formatDate, formatEur, formatPercent, formatSigned } from '../format';
 
 /**
  * Gráfico de Inversiones (R.6g): lo ganado o perdido en un periodo, con selector de cuenta y de
@@ -11,7 +11,7 @@ import { formatDate, formatPercent, formatSigned } from '../format';
  */
 
 const RANGES: { key: ChartRange; label: string; phrase: string }[] = [
-  { key: 'day', label: 'Día', phrase: 'hoy' },
+  { key: 'day', label: 'Hoy', phrase: 'hoy' },
   { key: 'week', label: 'Semana', phrase: 'esta semana' },
   { key: 'month', label: 'Mes', phrase: 'este mes' },
   { key: 'year', label: 'Año', phrase: 'este año' },
@@ -95,6 +95,8 @@ export function InvestmentChartCard({
   const shown = data && hover !== null ? data.points[hover] : null;
   const gain = shown ? shown.gain : (data?.gain ?? '0');
   const good = Number(gain) >= 0;
+  const last = data && data.points.length > 0 ? data.points[data.points.length - 1] : null;
+  const value = shown ? shown.value : last?.value;
 
   function onMove(event: PointerEvent<SVGSVGElement>) {
     if (!data || data.points.length < 2) return;
@@ -108,21 +110,24 @@ export function InvestmentChartCard({
     <section className="card panel inv-chart">
       <div className="between" style={{ alignItems: 'flex-start' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <span className="muted" style={{ fontSize: 13 }}>
-            {shown ? pointLabel(shown) : `Ganado o perdido ${range.phrase}`}
-          </span>
-          <strong
-            className="num"
-            style={{ fontSize: 28, color: good ? 'var(--good)' : 'var(--bad)' }}
-            aria-live="polite"
-          >
-            {data ? formatSigned(gain) : '…'}
-            {!shown && data?.gain_pct != null && (
-              <span style={{ fontSize: 15, marginLeft: 8 }}>
-                ({formatPercent(data.gain_pct, { signed: true })})
-              </span>
-            )}
+          <strong className="num" style={{ fontSize: 30 }} aria-live="polite">
+            {!data ? '…' : value === undefined ? '—' : formatEur(value)}
           </strong>
+          {data && last && (
+            <span
+              className="tnum"
+              style={{ fontSize: 14, fontWeight: 600, color: good ? 'var(--good)' : 'var(--bad)' }}
+            >
+              {good ? '▲' : '▼'} {formatSigned(gain)}
+              {!shown &&
+                data.gain_pct != null &&
+                ` (${formatPercent(data.gain_pct, { signed: true })})`}
+              <span className="muted" style={{ fontWeight: 400 }}>
+                {' '}
+                {shown ? `· ${pointLabel(shown)}` : range.phrase}
+              </span>
+            </span>
+          )}
         </div>
         <div className="field" style={{ margin: 0, minWidth: 170 }}>
           <label htmlFor="chart-account" className="sr-only">

@@ -174,6 +174,7 @@ def two_accounts(login) -> dict:
 def test_chart_all_accounts(two_accounts):
     body = two_accounts["client"].get("/api/investments/chart", params={"range": "all"}).json()
     assert body["gain"] == "30.00"  # 15 participaciones × (12 − 10)
+    assert body["points"][-1]["value"] == "180.00"  # 15 × 12
     assert body["points"][0]["gain"] == "0"
     assert body["points"][-1]["date"] == two_accounts["today"].isoformat()
     assert body["gain_pct"] == "0.200000"
@@ -252,6 +253,7 @@ def test_day_curve_every_10_minutes(two_accounts, fake_yahoo):
     assert [p["time"][11:16] for p in body["points"]] == ["09:00", "09:05", "09:15"]
     assert body["gain"] == "15.00"
     assert body["gain_pct"] == "0.083333"  # 15 / (15 × 12)
+    assert [p["value"] for p in body["points"]] == ["180.00", "187.50", "195.00"]
     assert body["missing"] == []
     # A Yahoo solo le llega el símbolo
     assert all("AAA.DE" in u and "range=5d" in u and "interval=5m" in u for u in fake_yahoo.urls)

@@ -62,6 +62,7 @@ class IntradayResult:
     gain: Decimal
     gain_pct: Decimal | None
     missing: list[str] = field(default_factory=list)  # productos sin cotización de hoy
+    values: list[Decimal] = field(default_factory=list)  # valor de la cartera en cada punto
 
 
 def _flow(kind: str, amount: Decimal) -> Decimal:
@@ -215,14 +216,18 @@ def intraday_result(
             last_in[bucket] = max(last_in.get(bucket, m), m)
     buckets = sorted(last_in)
     points: list[tuple[datetime, Decimal]] = []
+    values: list[Decimal] = []
     if buckets:
         points.append((datetime.fromtimestamp(buckets[0], TZ), ZERO))
+        values.append(cents(start_value))
     for bucket in buckets:
         end = bucket + step - 1  # último precio dentro del tramo
         moment = datetime.fromtimestamp(last_in[bucket], TZ)
         day = local_day(datetime.fromtimestamp(bucket, TZ))
         added = sum((amount for d, amount in flows if start < d <= day), ZERO)
-        points.append((moment, cents(value_at(end, day) - start_value - added)))
+        value = value_at(end, day)
+        points.append((moment, cents(value - start_value - added)))
+        values.append(cents(value))
 
     gain = points[-1][1] if points else Decimal("0.00")
     inflows = sum((a for d, a in flows if start < d <= target and a > 0), ZERO)
@@ -233,4 +238,5 @@ def intraday_result(
         gain=gain,
         gain_pct=gain / base_total if base_total > 0 else None,
         missing=sorted(missing),
+        values=values,
     )

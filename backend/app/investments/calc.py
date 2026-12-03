@@ -263,6 +263,7 @@ class PeriodResult:
     points: list[tuple[date, Decimal]]  # (día, ganancia acumulada desde `start`)
     gain: Decimal
     gain_pct: Decimal | None
+    values: list[Decimal] = field(default_factory=list)  # valor de la cartera en cada punto
 
 
 def period_result(series: Sequence[DayValue], start: date) -> PeriodResult | None:
@@ -286,10 +287,12 @@ def period_result(series: Sequence[DayValue], start: date) -> PeriodResult | Non
         start_value = next(d.value for d in reversed(ordered) if d.date <= start)
     days = [d for d in ordered if d.date > start]
     points = [(start, ZERO)]
+    values = [cents(start_value)]
     flows = ZERO
     for day in days:
         flows += day.flow
         points.append((day.date, cents(day.value - start_value - flows)))
+        values.append(cents(day.value))
     gain = points[-1][1]
     end = days[-1].date if days else start
     length = (end - start).days
@@ -299,7 +302,7 @@ def period_result(series: Sequence[DayValue], start: date) -> PeriodResult | Non
         else ZERO
     )
     base = start_value + weighted
-    return PeriodResult(start, points, gain, gain / base if base > 0 else None)
+    return PeriodResult(start, points, gain, gain / base if base > 0 else None, values)
 
 
 def max_drawdown(series: Sequence[DayValue]) -> Decimal | None:
