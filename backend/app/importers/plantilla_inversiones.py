@@ -1,5 +1,6 @@
 """Plantilla propia de Caudal para cargar el historial de inversiones (DISENO §7.4). También
-reconoce el CSV de transacciones de Scalable Capital y lo pasa a app/importers/scalable.py.
+reconoce los CSV de Scalable Capital y Trade Republic (app/importers/scalable.py y
+trade_republic.py).
 
 Columnas: fecha; identificador; nombre; tipo_producto; tipo_movimiento; unidades; importe;
 moneda; comision; nota. Se aceptan .xlsx (hoja "Operaciones", o la primera) y .csv (con ; , o
@@ -157,14 +158,21 @@ def read_template(data: bytes) -> TemplateResult:
     """Lee la plantilla. Lanza ImportFormatError si el archivo entero no vale."""
     is_xlsx = data[:4] == b"PK\x03\x04"  # un .xlsx es un zip
     headers, rows = _xlsx_rows(data) if is_xlsx else _csv_rows(data)
-    # El CSV de transacciones de Scalable también vale (R.6c). Import aquí: scalable usa este módulo
+    # Los CSV de Scalable (R.6c) y Trade Republic (R.6d) también valen. Import aquí: esos dos
+    # módulos usan este
     from app.importers.scalable import is_scalable, parse_scalable
+    from app.importers.trade_republic import is_trade_republic, parse_trade_republic
 
+    broker = None
     if not is_xlsx and is_scalable(headers):
+        broker = parse_scalable
+    elif not is_xlsx and is_trade_republic(headers):
+        broker = parse_trade_republic
+    if broker is not None:
         if len(rows) > MAX_ROWS:
             raise ImportFormatError(f"El archivo tiene más de {MAX_ROWS} filas: divídelo en dos")
         result = TemplateResult()
-        result.operations = parse_scalable(rows, result.errors)
+        result.operations = broker(rows, result.errors)
         return result
     try:
         require_headers(headers, REQUIRED)
