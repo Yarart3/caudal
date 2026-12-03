@@ -184,6 +184,8 @@ export function InvestmentsPage() {
             <PortfolioOverview
               summary={data.summary}
               positions={data.positions}
+              accounts={data.accounts}
+              longTerm={longTerm}
               onAddOperation={() => setDialog({ kind: 'operation', mode: { kind: 'new' } })}
             />
           )}

@@ -2,6 +2,11 @@
 
 Aquí se apunta qué se hace en cada fase. El formato está en `CLAUDE.md` (sección 9).
 
+## [Sin publicar] · Fase R, R.6g: gráfico de Inversiones (2026-12-03)
+### Añadido
+- Gráfico «Ganado o perdido» debajo de los indicadores de Inversiones: elige cuenta (o todas) y periodo (Día, Semana, Mes, Año, Todo); se recuerda. Muestra la ganancia acumulada del periodo sin contar lo aportado, en verde o rojo, con el resultado en € y % y el de cada día al pasar el dedo o el ratón.
+- `GET /api/investments/chart` y 19 tests nuevos (cálculo, periodos y aislamiento; 799 en total).
+
 ## [Sin publicar] · Fase R, R.6f: ordenar las posiciones (2026-12-03)
 ### Añadido
 - «Mis posiciones» se ordena pulsando el título de Producto, Tipo, Valor, Plusvalía, % o Peso; en el móvil, con «Ordenar por». Por defecto, Valor de mayor a menor. Cada navegador recuerda la elección.

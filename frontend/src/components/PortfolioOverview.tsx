@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { InvestmentSummary, Position, Positions } from '../api';
+import type { Account, InvestmentSummary, Position, Positions } from '../api';
 import {
   formatDate,
   formatEur,
@@ -13,6 +13,7 @@ import {
 } from '../format';
 import { kindLabel } from '../investmentLabels';
 import { FoldTitle } from './FoldTitle';
+import { InvestmentChartCard } from './InvestmentChart';
 import { Kpi } from './Kpi';
 
 const GOOD = 'var(--good)';
@@ -35,10 +36,14 @@ const months = (count: number) => `${count} ${count === 1 ? 'mes seguido' : 'mes
 export function PortfolioOverview({
   summary,
   positions,
+  accounts,
+  longTerm,
   onAddOperation,
 }: {
   summary: InvestmentSummary;
   positions: Positions;
+  accounts: Account[];
+  longTerm: boolean;
   onAddOperation: () => void;
 }) {
   const s = summary;
@@ -79,6 +84,8 @@ export function PortfolioOverview({
           hint={s.streak > 0 ? `Racha: ${months(s.streak)}` : 'Compras menos ventas'}
         />
       </section>
+
+      <InvestmentChartCard accounts={accounts} longTerm={longTerm} />
 
       <PositionsCard positions={positions} asOf={s.as_of} onAdd={onAddOperation} />
 

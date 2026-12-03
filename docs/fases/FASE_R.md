@@ -49,6 +49,7 @@ Este documento explica qué se ha hecho, cómo y por qué. Se irá completando h
 | R.6e | Inversiones: fuera «¿Y si todo fuera a un indexado?» y «Dividendos»; aportaciones, rentabilidad y costes en una fila | `drop benchmark and dividends cards from investments (phase R, step R.6e)` | ✅ |
 | R.6f | «Mis posiciones» se ordena por producto, tipo, valor, plusvalía (€ y %) o peso, y lo recuerda | `sort positions by any column (phase R, step R.6f)` | ✅ |
 | R.6f | «Mis posiciones» plegable, como Productos y Operaciones | `fold the positions card (phase R, step R.6f)` | ✅ |
+| R.6g | Gráfico de Inversiones: ganado o perdido por cuenta y periodo (Día, Semana, Mes, Año, Todo), recordado | `add investments period chart api` · `add investments period chart (phase R, step R.6g)` | ✅ |
 | R.7a | Servidor en casa: `docker-compose.server.yml` y `scripts/linux/` (actualizar, restaurar, restablecer, estado) | `add home server compose file and linux scripts (phase R, step R.7a)` · `check backup folders with sudo and show cloud upload in server status (phase R, step R.7a)` | ✅ |
 | R.7b | Restaurar sobre una base vacía (servidor recién montado) sin copia previa | `skip the backup before restoring onto an empty database (phase R, step R.7b)` | ✅ |
 | R.7c | Documentación del servidor en casa | `docs: record home server and tailscale access (phase R, step R.7c)` | ✅ |

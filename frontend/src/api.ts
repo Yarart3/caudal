@@ -498,6 +498,19 @@ export type Position = {
 
 export type Positions = { total_value: string; items: Position[] };
 
+export type ChartRange = 'day' | 'week' | 'month' | 'year' | 'all';
+
+/** Lo ganado o perdido en un periodo, día a día (R.6g). `gain_pct` en tanto por uno */
+export type InvestmentChart = {
+  range: ChartRange;
+  account_id: number | null;
+  start: string | null;
+  end: string;
+  gain: string;
+  gain_pct: string | null;
+  points: { date: string; gain: string }[];
+};
+
 export type BenchmarkItem = {
   key: string;
   name: string;
@@ -705,6 +718,14 @@ export const api = {
   positions: (longTerm = false) =>
     request<Positions>(
       `/api/investments/positions${queryString({ long_term: longTerm || undefined })}`,
+    ),
+  investmentChart: (range: ChartRange, accountId: number | null, longTerm = false) =>
+    request<InvestmentChart>(
+      `/api/investments/chart${queryString({
+        range,
+        account_id: accountId ?? undefined,
+        long_term: longTerm || undefined,
+      })}`,
     ),
   benchmark: (longTerm = false) =>
     request<Benchmark>(
