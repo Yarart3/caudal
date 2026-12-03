@@ -350,3 +350,26 @@ def test_pence_are_converted_like_daily_prices(login, fake_yahoo):
     assert body["intraday"] is True
     assert body["points"][-1]["value"] == "300.00"  # 10 × 25 GBP × 1,2
     assert body["gain"] == "12.00"  # 10 × 1 GBP × 1,2
+
+
+# ---------------------------------------------------------------- posiciones por cuenta (R.6h)
+
+
+def test_positions_of_one_account(two_accounts):
+    client = two_accounts["client"]
+    both = client.get("/api/investments/positions").json()
+    assert both["items"][0]["shares"] == "15.00000000"
+    tr = client.get("/api/investments/positions", params={"account_id": two_accounts["tr"]}).json()
+    [item] = tr["items"]
+    assert (item["shares"], item["cost"], item["accounts"]) == (
+        "5.00000000",
+        "50.00",
+        ["Trade Republic"],
+    )
+    assert item["weight"] == "1.000000"
+
+
+def test_positions_of_another_users_account_is_404(two_accounts, login):
+    padres = login("padres")
+    res = padres.get("/api/investments/positions", params={"account_id": two_accounts["tr"]})
+    assert res.status_code == 404

@@ -27,7 +27,8 @@ type Data = {
   operations: Operation[];
   prices: PriceStatus;
   summary: InvestmentSummary;
-  positions: Positions;
+  /** «Mis posiciones» de cada cuenta de inversión, en el orden de las cuentas (R.6h) */
+  positionsByAccount: { account: Account; positions: Positions }[];
 };
 
 type Dialog =
@@ -80,16 +81,17 @@ export function InvestmentsPage() {
       api.operations(),
       api.priceStatus(),
       api.investmentSummary(longTerm),
-      api.positions(longTerm),
     ])
-      .then(([accounts, products, operations, prices, summary, positions]) => {
+      .then(async ([allAccounts, products, operations, prices, summary]) => {
+        const accounts = allAccounts.filter((a) => a.kind === 'investment' || a.kind === 'mixed');
+        const positions = await Promise.all(accounts.map((a) => api.positions(longTerm, a.id)));
         setData({
-          accounts: accounts.filter((a) => a.kind === 'investment' || a.kind === 'mixed'),
+          accounts,
           products,
           operations,
           prices,
           summary,
-          positions,
+          positionsByAccount: accounts.map((account, i) => ({ account, positions: positions[i] })),
         });
         setError(null);
       })
@@ -183,7 +185,7 @@ export function InvestmentsPage() {
           {data.summary.has_investments && (
             <PortfolioOverview
               summary={data.summary}
-              positions={data.positions}
+              positionsByAccount={data.positionsByAccount}
               accounts={data.accounts}
               longTerm={longTerm}
               onAddOperation={() => setDialog({ kind: 'operation', mode: { kind: 'new' } })}

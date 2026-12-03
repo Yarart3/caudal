@@ -53,6 +53,7 @@ Este documento explica qué se ha hecho, cómo y por qué. Se irá completando h
 | R.6g | «Día» cada 10 minutos y «Semana» cada hora, con la cotización de Yahoo dentro del día, como Scalable y Trade Republic | `show the intraday curve in the investments chart (phase R, step R.6g)` | ✅ |
 | R.6g | Cabecera del gráfico: el valor en grande y lo ganado o perdido debajo; «Día» pasa a «Hoy» | `show the value on top of the investments chart (phase R, step R.6g)` | ✅ |
 | R.6g | Corregido: en «Hoy» y «Semana» faltaba el producto que cotiza en peniques (GBp) | `convert pence in the intraday chart (phase R, step R.6g)` | ✅ |
+| R.6h | Posiciones separadas por cuenta, cada una plegable, justo debajo del gráfico | `split positions by account (phase R, step R.6h)` | ✅ |
 | R.7a | Servidor en casa: `docker-compose.server.yml` y `scripts/linux/` (actualizar, restaurar, restablecer, estado) | `add home server compose file and linux scripts (phase R, step R.7a)` · `check backup folders with sudo and show cloud upload in server status (phase R, step R.7a)` | ✅ |
 | R.7b | Restaurar sobre una base vacía (servidor recién montado) sin copia previa | `skip the backup before restoring onto an empty database (phase R, step R.7b)` | ✅ |
 | R.7c | Documentación del servidor en casa | `docs: record home server and tailscale access (phase R, step R.7c)` | ✅ |

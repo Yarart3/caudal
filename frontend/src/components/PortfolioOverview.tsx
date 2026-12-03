@@ -35,18 +35,24 @@ const months = (count: number) => `${count} ${count === 1 ? 'mes seguido' : 'mes
  */
 export function PortfolioOverview({
   summary,
-  positions,
+  positionsByAccount,
   accounts,
   longTerm,
   onAddOperation,
 }: {
   summary: InvestmentSummary;
-  positions: Positions;
+  positionsByAccount: { account: Account; positions: Positions }[];
   accounts: Account[];
   longTerm: boolean;
   onAddOperation: () => void;
 }) {
   const s = summary;
+  const [sort, setSort] = useState<PositionSort>(loadSort);
+
+  function changeSort(next: PositionSort) {
+    setSort(next);
+    saveSort(next);
+  }
   return (
     <>
       {s.missing_prices.length > 0 && (
@@ -87,7 +93,18 @@ export function PortfolioOverview({
 
       <InvestmentChartCard accounts={accounts} longTerm={longTerm} />
 
-      <PositionsCard positions={positions} asOf={s.as_of} onAdd={onAddOperation} />
+      {positionsByAccount.map(({ account, positions }) => (
+        <PositionsCard
+          key={account.id}
+          id={account.id}
+          title={`Posiciones · ${account.name}`}
+          positions={positions}
+          asOf={s.as_of}
+          sort={sort}
+          onSort={changeSort}
+          onAdd={onAddOperation}
+        />
+      ))}
 
       <section className="r3">
         <ContributionsCard summary={s} />
@@ -103,23 +120,26 @@ export function PortfolioOverview({
   );
 }
 
+/** Posiciones de una cuenta (R.6h): plegable, con el orden compartido entre todas */
 function PositionsCard({
+  id,
+  title,
   positions,
   asOf,
+  sort,
+  onSort: change,
   onAdd,
 }: {
+  id: number;
+  title: string;
   positions: Positions;
   asOf: string;
+  sort: PositionSort;
+  onSort: (next: PositionSort) => void;
   onAdd: () => void;
 }) {
-  const [sort, setSort] = useState<PositionSort>(loadSort);
   const [open, setOpen] = useState(false);
   const items = sortPositions(positions.items, sort);
-
-  function change(next: PositionSort) {
-    setSort(next);
-    saveSort(next);
-  }
 
   function header(key: SortKey, label: string, right = true) {
     const on = sort.key === key;
@@ -153,8 +173,8 @@ function PositionsCard({
     <section className="card panel">
       <div className="between">
         <FoldTitle
-          id="fold-positions"
-          title="Mis posiciones"
+          id={`fold-positions-${id}`}
+          title={title}
           count={positions.items.length}
           open={open}
           onToggle={() => setOpen(!open)}
@@ -164,13 +184,13 @@ function PositionsCard({
         </button>
       </div>
       {!open ? null : positions.items.length === 0 ? (
-        <p className="muted">Ahora mismo no tienes participaciones de ningún producto.</p>
+        <p className="muted">Ahora mismo no tienes participaciones en esta cuenta.</p>
       ) : (
         <>
           <div className="field mob-only" style={{ margin: 0 }}>
-            <label htmlFor="pos-sort">Ordenar por</label>
+            <label htmlFor={`pos-sort-${id}`}>Ordenar por</label>
             <select
-              id="pos-sort"
+              id={`pos-sort-${id}`}
               value={`${sort.key}:${sort.dir}`}
               onChange={(e) => {
                 const [key, dir] = e.target.value.split(':') as [SortKey, SortDir];
@@ -185,12 +205,11 @@ function PositionsCard({
             </select>
           </div>
           <div style={{ overflowX: 'auto' }}>
-            <table style={{ minWidth: 940 }}>
+            <table style={{ minWidth: 820 }}>
               <thead>
                 <tr>
                   {header('name', 'Producto', false)}
                   {header('kind', 'Tipo', false)}
-                  <th>Broker</th>
                   <th className="r">Participaciones</th>
                   <th className="r">Precio medio</th>
                   <th className="r">Precio actual</th>
@@ -310,7 +329,6 @@ function PositionRow({ p, asOf }: { p: Position; asOf: string }) {
         </div>
       </td>
       <td className="muted">{kindLabel(p.kind)}</td>
-      <td className="muted">{p.accounts.join(' · ')}</td>
       <td className="r tnum">{formatShares(p.shares)}</td>
       <td className="r tnum muted">
         {p.average_price === null ? '—' : formatPrice(p.average_price, 'EUR')}

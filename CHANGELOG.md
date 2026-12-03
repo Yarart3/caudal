@@ -2,6 +2,11 @@
 
 Aquí se apunta qué se hace en cada fase. El formato está en `CLAUDE.md` (sección 9).
 
+## [Sin publicar] · Fase R, R.6h: posiciones por cuenta (2026-12-04)
+### Cambiado
+- «Mis posiciones» se separa por cuenta: una tarjeta plegable «Posiciones · Scalable», «Posiciones · Trade Republic»… justo debajo del gráfico, con el coste y el peso de cada cuenta. El orden elegido vale para todas.
+- `GET /api/investments/positions` acepta `account_id` (2 tests nuevos, con el de aislamiento).
+
 ## [Sin publicar] · Fase R, R.6g: gráfico de Inversiones (2026-12-03)
 ### Añadido
 - Gráfico «Ganado o perdido» debajo de los indicadores de Inversiones: elige cuenta (o todas) y periodo (Día, Semana, Mes, Año, Todo); se recuerda. Muestra la ganancia acumulada del periodo sin contar lo aportado, en verde o rojo, con el resultado en € y % y el de cada día al pasar el dedo o el ratón.

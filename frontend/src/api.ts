@@ -718,9 +718,12 @@ export const api = {
     request<InvestmentSummary>(
       `/api/investments/summary${queryString({ long_term: longTerm || undefined })}`,
     ),
-  positions: (longTerm = false) =>
+  positions: (longTerm = false, accountId?: number) =>
     request<Positions>(
-      `/api/investments/positions${queryString({ long_term: longTerm || undefined })}`,
+      `/api/investments/positions${queryString({
+        long_term: longTerm || undefined,
+        account_id: accountId,
+      })}`,
     ),
   investmentChart: (range: ChartRange, accountId: number | null, longTerm = false) =>
     request<InvestmentChart>(

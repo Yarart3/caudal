@@ -143,13 +143,17 @@ def get_summary(
 @router.get("/positions")
 def get_positions(
     long_term: bool = False,
+    account_id: int | None = None,
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
     settings: Settings = Depends(prices_settings),
 ) -> PositionsOut:
+    """Con `account_id` (R.6h), solo lo de esa cuenta: su FIFO, su coste y su peso."""
+    if account_id is not None:
+        _own_investment_account(db, user, account_id)  # 404 si no es suya
     now = datetime.now(TZ)
     max_age = timedelta(hours=settings.price_max_age_hours)
-    portfolio = build(db, user.id, now.date(), long_term_only=long_term)
+    portfolio = build(db, user.id, now.date(), long_term_only=long_term, account_id=account_id)
     total = cents(portfolio.value)
     items = []
     for p in portfolio.positions:
