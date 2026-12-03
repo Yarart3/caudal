@@ -6,6 +6,7 @@ Aquí se apunta qué se hace en cada fase. El formato está en `CLAUDE.md` (secc
 ### Cambiado
 - «Productos» y «Operaciones» se pliegan: empiezan cerradas y el título dice cuántos hay (▸ Operaciones 35). El botón de añadir sigue a mano.
 - Fuera la tarjeta «Ganancias por año» (el endpoint `/api/investments/realized` se queda).
+- Fuera «¿Y si todo fuera a un indexado?» y la tarjeta «Dividendos» (lo cobrado sigue en «Riesgo y costes»). Aportaciones, Rentabilidad por año y Riesgo y costes quedan en una fila. La pantalla ya no pide `/api/investments/benchmark`.
 
 ## [Sin publicar] · Fase R, R.6d: CSV de Trade Republic (2026-12-03)
 ### Añadido

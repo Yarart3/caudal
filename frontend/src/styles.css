@@ -1205,7 +1205,7 @@ button.tag {
   border-top: 1px solid var(--soft);
 }
 
-/* --- Inversiones (Fase 3, parte 3.5): tres y dos columnas, barras de aportaciones --- */
+/* --- Inversiones (Fase 3, parte 3.5): tres columnas, barras de aportaciones --- */
 .r3 {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1213,16 +1213,8 @@ button.tag {
   align-items: start;
 }
 
-.r2h {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  align-items: start;
-}
-
 @media (max-width: 1180px) {
-  .r3,
-  .r2h {
+  .r3 {
     grid-template-columns: minmax(0, 1fr);
   }
 }

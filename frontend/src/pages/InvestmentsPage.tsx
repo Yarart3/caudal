@@ -5,7 +5,6 @@ import {
   api,
   errorMessage,
   type Account,
-  type Benchmark,
   type InvestmentSummary,
   type Operation,
   type Positions,
@@ -28,7 +27,6 @@ type Data = {
   prices: PriceStatus;
   summary: InvestmentSummary;
   positions: Positions;
-  benchmark: Benchmark;
 };
 
 type Dialog =
@@ -82,9 +80,8 @@ export function InvestmentsPage() {
       api.priceStatus(),
       api.investmentSummary(longTerm),
       api.positions(longTerm),
-      api.benchmark(longTerm),
     ])
-      .then(([accounts, products, operations, prices, summary, positions, benchmark]) => {
+      .then(([accounts, products, operations, prices, summary, positions]) => {
         setData({
           accounts: accounts.filter((a) => a.kind === 'investment' || a.kind === 'mixed'),
           products,
@@ -92,7 +89,6 @@ export function InvestmentsPage() {
           prices,
           summary,
           positions,
-          benchmark,
         });
         setError(null);
       })
@@ -187,14 +183,6 @@ export function InvestmentsPage() {
             <PortfolioOverview
               summary={data.summary}
               positions={data.positions}
-              benchmark={data.benchmark}
-              operations={
-                longTerm
-                  ? data.operations.filter(
-                      (op) => data.products.find((p) => p.id === op.product_id)?.long_term,
-                    )
-                  : data.operations
-              }
               onAddOperation={() => setDialog({ kind: 'operation', mode: { kind: 'new' } })}
             />
           )}

@@ -1,4 +1,4 @@
-import type { Benchmark, InvestmentSummary, Operation, Position, Positions } from '../api';
+import type { InvestmentSummary, Position, Positions } from '../api';
 import {
   formatDate,
   formatEur,
@@ -26,21 +26,17 @@ const signColor = (amount: string) => (Number(amount) >= 0 ? GOOD : 'var(--bad)'
 const months = (count: number) => `${count} ${count === 1 ? 'mes seguido' : 'meses seguidos'}`;
 
 /**
- * Lo de arriba de la pestaña Inversiones (Fase 3, parte 3.5), como en la maqueta: indicadores,
- * «Mis posiciones», aportaciones, comparativa con un indexado, dividendos y, debajo,
- * rentabilidad por año y costes. Solo enseña datos: no da recomendaciones.
+ * Lo de arriba de la pestaña Inversiones (Fase 3, parte 3.5): indicadores, «Mis posiciones» y,
+ * en una fila, aportaciones, rentabilidad por año y costes. La comparativa con un indexado y la
+ * tarjeta de dividendos se quitaron en la R.6e. Solo enseña datos: no da recomendaciones.
  */
 export function PortfolioOverview({
   summary,
   positions,
-  benchmark,
-  operations,
   onAddOperation,
 }: {
   summary: InvestmentSummary;
   positions: Positions;
-  benchmark: Benchmark;
-  operations: Operation[];
   onAddOperation: () => void;
 }) {
   const s = summary;
@@ -86,11 +82,6 @@ export function PortfolioOverview({
 
       <section className="r3">
         <ContributionsCard summary={s} />
-        <BenchmarkCard benchmark={benchmark} />
-        <DividendsCard summary={s} operations={operations} />
-      </section>
-
-      <section className="r2h">
         <YearReturnsCard summary={s} />
         <CostsCard summary={s} />
       </section>
@@ -258,87 +249,6 @@ function ContributionsCard({ summary }: { summary: InvestmentSummary }) {
           'Cada barra es lo comprado menos lo vendido ese mes.'
         )}
       </span>
-    </div>
-  );
-}
-
-function BenchmarkCard({ benchmark }: { benchmark: Benchmark }) {
-  return (
-    <div className="card panel" style={{ gap: 12 }}>
-      <h2>¿Y si todo fuera a un indexado?</h2>
-      <span className="muted" style={{ fontSize: 13 }}>
-        Mismas compras y ventas, mismas fechas
-      </span>
-      <div className="list-row">
-        <span style={{ fontWeight: 700 }}>Mi cartera</span>
-        <span className="tnum">
-          <strong>{formatEurRounded(benchmark.value)}</strong>
-        </span>
-      </div>
-      {benchmark.items.map((b) => (
-        <div
-          className="list-row"
-          key={b.key}
-          title={b.xirr === null ? undefined : `TIR: ${formatPercent(b.xirr, { signed: true })}`}
-        >
-          <span>{b.name}</span>
-          {b.available && b.value !== null && b.diff !== null ? (
-            <span className="tnum" style={{ whiteSpace: 'nowrap' }}>
-              <strong>{formatEurRounded(b.value)}</strong>{' '}
-              <span style={{ fontSize: 13, color: Number(b.diff) > 0 ? WARN : GOOD }}>
-                {formatSignedRounded(b.diff)}
-              </span>
-            </span>
-          ) : (
-            <span className="muted" style={{ fontSize: 13 }}>
-              Sin datos
-            </span>
-          )}
-        </div>
-      ))}
-      {benchmark.xirr !== null && (
-        <span className="muted" style={{ fontSize: 12 }}>
-          Tu TIR: {formatPercent(benchmark.xirr, { signed: true })}. Pasa el ratón por cada índice
-          para ver la suya.
-        </span>
-      )}
-    </div>
-  );
-}
-
-function DividendsCard({
-  summary,
-  operations,
-}: {
-  summary: InvestmentSummary;
-  operations: Operation[];
-}) {
-  const dividends = operations.filter((op) => op.kind === 'dividend').slice(0, 5);
-  return (
-    <div className="card panel" style={{ gap: 10 }}>
-      <div className="between">
-        <h2>Dividendos</h2>
-        <span className="muted" style={{ fontSize: 13 }}>
-          {formatEur(summary.dividends_12m)} en 12 meses
-        </span>
-      </div>
-      {dividends.length === 0 ? (
-        <p className="muted" style={{ margin: 0 }}>
-          Todavía no has apuntado dividendos. Los de tus ETF de acumulación se reinvierten solos.
-        </p>
-      ) : (
-        dividends.map((op) => (
-          <div className="list-row" key={op.id}>
-            <span>
-              <strong>{op.product_name}</strong>{' '}
-              <span className="muted">· {formatDate(op.date)}</span>
-            </span>
-            <span className="tnum" style={{ fontWeight: 700, color: GOOD, whiteSpace: 'nowrap' }}>
-              +{formatEur(op.amount_eur)}
-            </span>
-          </div>
-        ))
-      )}
     </div>
   );
 }
