@@ -2,6 +2,14 @@
 
 Aquí se apunta qué se hace en cada fase. El formato está en `CLAUDE.md` (sección 9).
 
+## [Sin publicar] · Fase R, R.6d: CSV de Trade Republic (2026-12-03)
+### Añadido
+- En Inversiones → Importar historial se puede subir tal cual la **«Exportar transacciones» de Trade Republic**. Solo entran las compras (con la comisión sumada), las ventas (con comisión e impuesto restados) y los dividendos; los intereses, la tarjeta, las transferencias, el Saveback y los cambios de depósito se saltan.
+- 6 tests nuevos con un CSV inventado (780 en total).
+### Notas
+- Probado en local con el archivo real: 35 operaciones, 0 errores.
+- El script que enseña la forma de las columnas dejaba ver tal cual las columnas cuyo nombre contenía «art», y con eso se colaron `counterparty_name` y `counterparty_iban`. Ahora solo deja ver nombres exactos de una lista.
+
 ## [Sin publicar] · Fase R, R.6c: CSV de Scalable (2026-12-02)
 ### Añadido
 - En Inversiones → Importar historial se puede subir **tal cual el CSV de transacciones de Scalable Capital** (Broker → Transacciones → Exportar). Compras con la comisión sumada al importe, ventas con la comisión y el impuesto restados, dividendos; se saltan las canceladas, los traspasos de depósito y los ingresos y retiradas de dinero. Misma vista previa, «todo o nada» y sin duplicados que la plantilla.

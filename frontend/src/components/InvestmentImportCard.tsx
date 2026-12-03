@@ -99,7 +99,8 @@ export function InvestmentImportCard({
       <p className="muted" style={{ fontSize: 13 }}>
         Para cargar de golpe tus compras antiguas. Rellena la hoja «Operaciones» de la plantilla
         (dentro tiene instrucciones y un ejemplo) y súbela aquí, o sube tal cual el CSV de Scalable
-        (Broker → Transacciones → Exportar). Antes de guardar verás qué entra.
+        (Broker → Transacciones → Exportar) o el de Trade Republic (perfil → Extractos de cuenta →
+        Exportar transacciones). Antes de guardar verás qué entra.
         {!hasProducts && ' Primero añade tus productos: se buscan por ISIN o símbolo.'}
       </p>
 
@@ -137,7 +138,7 @@ export function InvestmentImportCard({
             ? 'Revisando…'
             : file
               ? file.name
-              : 'Arrastra aquí la plantilla o el CSV de Scalable'}
+              : 'Arrastra aquí la plantilla o el CSV de tu broker'}
         </strong>
         <span className="muted" style={{ fontSize: 13 }}>
           o haz clic para elegir el archivo · .xlsx o .csv
