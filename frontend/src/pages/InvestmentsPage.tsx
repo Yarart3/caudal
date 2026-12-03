@@ -14,7 +14,6 @@ import {
 } from '../api';
 import { InvestmentAccountDialog } from '../components/InvestmentAccountDialog';
 import { InvestmentImportCard } from '../components/InvestmentImportCard';
-import { RealizedCard } from '../components/RealizedCard';
 import { OperationDialog, type OperationMode } from '../components/OperationDialog';
 import { PortfolioOverview } from '../components/PortfolioOverview';
 import { ProductDialog } from '../components/ProductDialog';
@@ -199,7 +198,6 @@ export function InvestmentsPage() {
               onAddOperation={() => setDialog({ kind: 'operation', mode: { kind: 'new' } })}
             />
           )}
-          {data.summary.has_investments && <RealizedCard longTerm={longTerm} />}
           <OperationsCard data={data} onOpen={(mode) => setDialog({ kind: 'operation', mode })} />
           <ProductsCard
             data={data}
@@ -321,15 +319,22 @@ function ProductsCard({
   onEdit: (product: Product) => void;
 }) {
   const priceOf = new Map(data.prices.products.map((p) => [p.product_id, p]));
+  const [open, setOpen] = useState(false);
   return (
     <section className="card panel">
       <div className="between">
-        <h2>Productos</h2>
+        <FoldTitle
+          id="fold-products"
+          title="Productos"
+          count={data.products.length}
+          open={open}
+          onToggle={() => setOpen(!open)}
+        />
         <button type="button" className="btn btn-sm" onClick={onAdd}>
           + Añadir producto
         </button>
       </div>
-      {data.products.length === 0 ? (
+      {!open ? null : data.products.length === 0 ? (
         <p className="muted">
           Añade los productos que tienes (por ISIN o con su símbolo de Xetra) antes de apuntar
           compras.
@@ -403,10 +408,17 @@ function OperationsCard({ data, onOpen }: { data: Data; onOpen: (mode: Operation
   const [showAll, setShowAll] = useState(false);
   const canAdd = data.products.length > 0;
   const shown = showAll ? data.operations : data.operations.slice(0, FIRST_OPERATIONS);
+  const [open, setOpen] = useState(false);
   return (
     <section className="card panel">
       <div className="between">
-        <h2>Operaciones</h2>
+        <FoldTitle
+          id="fold-operations"
+          title="Operaciones"
+          count={data.operations.length}
+          open={open}
+          onToggle={() => setOpen(!open)}
+        />
         <button
           type="button"
           className="btn btn-sm"
@@ -418,7 +430,7 @@ function OperationsCard({ data, onOpen }: { data: Data; onOpen: (mode: Operation
           + Añadir operación
         </button>
       </div>
-      {data.operations.length === 0 ? (
+      {!open ? null : data.operations.length === 0 ? (
         <p className="muted">
           {canAdd
             ? 'Todavía no has apuntado ninguna operación.'
@@ -476,7 +488,7 @@ function OperationsCard({ data, onOpen }: { data: Data; onOpen: (mode: Operation
           </table>
         </div>
       )}
-      {data.operations.length > FIRST_OPERATIONS && (
+      {open && data.operations.length > FIRST_OPERATIONS && (
         <button
           type="button"
           className="link-btn"
@@ -489,5 +501,31 @@ function OperationsCard({ data, onOpen }: { data: Data; onOpen: (mode: Operation
         </button>
       )}
     </section>
+  );
+}
+
+/** Título de una tarjeta plegable: un botón con ▸/▾, el nombre y cuántos elementos tiene */
+function FoldTitle({
+  id,
+  title,
+  count,
+  open,
+  onToggle,
+}: {
+  id: string;
+  title: string;
+  count: number;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <h2 id={id}>
+      <button type="button" className="fold-btn" aria-expanded={open} onClick={onToggle}>
+        <span aria-hidden="true" className="muted">
+          {open ? '▾' : '▸'}
+        </span>{' '}
+        {title} <span className="muted fold-count">{count}</span>
+      </button>
+    </h2>
   );
 }

@@ -45,6 +45,7 @@ Este documento explica qué se ha hecho, cómo y por qué. Se irá completando h
 | R.6b | Bizum de imagin a «Bizum enviado» y «Bizum recibido» (migración `0012`); siguen fuera de los recurrentes | `send imagin bizum to their own categories (phase R, step R.6b)` | ✅ |
 | R.6c | Importar el CSV de transacciones de Scalable tal cual (Inversiones → Importar historial) | `import the scalable transactions csv (phase R, step R.6c)` | ✅ |
 | R.6d | Importar la exportación de transacciones de Trade Republic (solo compras, ventas y dividendos) | `import the trade republic transactions csv (phase R, step R.6d)` | ✅ |
+| R.6e | Inversiones: «Productos» y «Operaciones» plegables; fuera la tarjeta «Ganancias por año» | `fold products and operations and drop yearly gains card (phase R, step R.6e)` | ✅ |
 | R.7a | Servidor en casa: `docker-compose.server.yml` y `scripts/linux/` (actualizar, restaurar, restablecer, estado) | `add home server compose file and linux scripts (phase R, step R.7a)` · `check backup folders with sudo and show cloud upload in server status (phase R, step R.7a)` | ✅ |
 | R.7b | Restaurar sobre una base vacía (servidor recién montado) sin copia previa | `skip the backup before restoring onto an empty database (phase R, step R.7b)` | ✅ |
 | R.7c | Documentación del servidor en casa | `docs: record home server and tailscale access (phase R, step R.7c)` | ✅ |

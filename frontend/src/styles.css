@@ -845,22 +845,22 @@ button.tag {
   font-size: 14px;
 }
 
-.realized-year > summary {
+.fold-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
   cursor: pointer;
-  list-style: none;
 }
 
-.realized-year > summary::-webkit-details-marker {
-  display: none;
-}
-
-.realized-year > summary > span:first-child::before {
-  content: '▸ ';
-  color: var(--muted);
-}
-
-.realized-year[open] > summary > span:first-child::before {
-  content: '▾ ';
+.fold-count {
+  font-size: 0.8em;
+  font-weight: 600;
 }
 
 .edit-row {

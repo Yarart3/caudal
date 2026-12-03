@@ -2,6 +2,11 @@
 
 Aquí se apunta qué se hace en cada fase. El formato está en `CLAUDE.md` (sección 9).
 
+## [Sin publicar] · Fase R, R.6e: Inversiones más corta (2026-12-03)
+### Cambiado
+- «Productos» y «Operaciones» se pliegan: empiezan cerradas y el título dice cuántos hay (▸ Operaciones 35). El botón de añadir sigue a mano.
+- Fuera la tarjeta «Ganancias por año» (el endpoint `/api/investments/realized` se queda).
+
 ## [Sin publicar] · Fase R, R.6d: CSV de Trade Republic (2026-12-03)
 ### Añadido
 - En Inversiones → Importar historial se puede subir tal cual la **«Exportar transacciones» de Trade Republic**. Solo entran las compras (con la comisión sumada), las ventas (con comisión e impuesto restados) y los dividendos; los intereses, la tarjeta, las transferencias, el Saveback y los cambios de depósito se saltan.
