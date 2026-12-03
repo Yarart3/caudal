@@ -4,7 +4,7 @@ Aquí se apunta qué se hace en cada fase. El formato está en `CLAUDE.md` (secc
 
 ## [Sin publicar] · Fase R, R.6h: posiciones por cuenta (2026-12-04)
 ### Cambiado
-- «Mis posiciones» se separa por cuenta: una tarjeta plegable «Posiciones · Scalable», «Posiciones · Trade Republic»… justo debajo del gráfico, con el coste y el peso de cada cuenta. El orden elegido vale para todas.
+- «Mis posiciones» va dentro de la tarjeta del gráfico, como desplegable, y enseña las posiciones de la cuenta elegida arriba («Posiciones · Scalable», con su coste y su peso); con «Todas las cuentas», todas juntas y con la columna «Broker». El orden elegido se recuerda.
 - `GET /api/investments/positions` acepta `account_id` (2 tests nuevos, con el de aislamiento).
 
 ## [Sin publicar] · Fase R, R.6g: gráfico de Inversiones (2026-12-03)

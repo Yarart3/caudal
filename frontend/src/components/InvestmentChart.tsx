@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type PointerEvent } from 'react';
+import { useEffect, useMemo, useState, type PointerEvent, type ReactNode } from 'react';
 import { api, errorMessage, type Account, type ChartRange, type InvestmentChart } from '../api';
 import { onDataChanged } from '../events';
 import { formatDate, formatEur, formatPercent, formatSigned } from '../format';
@@ -52,9 +52,12 @@ const PAD = 8;
 export function InvestmentChartCard({
   accounts,
   longTerm,
+  children,
 }: {
   accounts: Account[];
   longTerm: boolean;
+  /** Lo que va debajo del gráfico para la cuenta elegida (las posiciones, R.6h) */
+  children?: (accountId: number | null) => ReactNode;
 }) {
   const [choice, setChoice] = useState<Choice>(loadChoice);
   // Si la cuenta guardada ya no existe, «Todas»
@@ -265,6 +268,7 @@ export function InvestmentChartCard({
           )}
         </>
       )}
+      {children?.(account)}
     </section>
   );
 }

@@ -36,12 +36,14 @@ const months = (count: number) => `${count} ${count === 1 ? 'mes seguido' : 'mes
 export function PortfolioOverview({
   summary,
   positionsByAccount,
+  allPositions,
   accounts,
   longTerm,
   onAddOperation,
 }: {
   summary: InvestmentSummary;
   positionsByAccount: { account: Account; positions: Positions }[];
+  allPositions: Positions;
   accounts: Account[];
   longTerm: boolean;
   onAddOperation: () => void;
@@ -91,20 +93,25 @@ export function PortfolioOverview({
         />
       </section>
 
-      <InvestmentChartCard accounts={accounts} longTerm={longTerm} />
-
-      {positionsByAccount.map(({ account, positions }) => (
-        <PositionsCard
-          key={account.id}
-          id={account.id}
-          title={`Posiciones · ${account.name}`}
-          positions={positions}
-          asOf={s.as_of}
-          sort={sort}
-          onSort={changeSort}
-          onAdd={onAddOperation}
-        />
-      ))}
+      <InvestmentChartCard accounts={accounts} longTerm={longTerm}>
+        {(accountId) => {
+          const entry = positionsByAccount.find((e) => e.account.id === accountId);
+          return (
+            <PositionsCard
+              id={accountId ?? 0}
+              title={
+                entry ? `Posiciones · ${entry.account.name}` : 'Posiciones · Todas las cuentas'
+              }
+              positions={entry ? entry.positions : allPositions}
+              showBroker={!entry}
+              asOf={s.as_of}
+              sort={sort}
+              onSort={changeSort}
+              onAdd={onAddOperation}
+            />
+          );
+        }}
+      </InvestmentChartCard>
 
       <section className="r3">
         <ContributionsCard summary={s} />
@@ -120,11 +127,15 @@ export function PortfolioOverview({
   );
 }
 
-/** Posiciones de una cuenta (R.6h): plegable, con el orden compartido entre todas */
+/**
+ * Posiciones de la cuenta elegida en el gráfico (R.6h), dentro de su misma tarjeta: plegable y
+ * con el orden compartido. Con «Todas las cuentas», todas juntas y con la columna del broker.
+ */
 function PositionsCard({
   id,
   title,
   positions,
+  showBroker,
   asOf,
   sort,
   onSort: change,
@@ -133,6 +144,7 @@ function PositionsCard({
   id: number;
   title: string;
   positions: Positions;
+  showBroker: boolean;
   asOf: string;
   sort: PositionSort;
   onSort: (next: PositionSort) => void;
@@ -170,7 +182,7 @@ function PositionsCard({
   }
 
   return (
-    <section className="card panel">
+    <div className="chart-positions">
       <div className="between">
         <FoldTitle
           id={`fold-positions-${id}`}
@@ -210,6 +222,7 @@ function PositionsCard({
                 <tr>
                   {header('name', 'Producto', false)}
                   {header('kind', 'Tipo', false)}
+                  {showBroker && <th>Broker</th>}
                   <th className="r">Participaciones</th>
                   <th className="r">Precio medio</th>
                   <th className="r">Precio actual</th>
@@ -221,14 +234,14 @@ function PositionsCard({
               </thead>
               <tbody>
                 {items.map((p) => (
-                  <PositionRow key={p.product_id} p={p} asOf={asOf} />
+                  <PositionRow key={p.product_id} p={p} asOf={asOf} showBroker={showBroker} />
                 ))}
               </tbody>
             </table>
           </div>
         </>
       )}
-    </section>
+    </div>
   );
 }
 
@@ -305,7 +318,7 @@ function sortPositions(items: Position[], { key, dir }: PositionSort): Position[
   });
 }
 
-function PositionRow({ p, asOf }: { p: Position; asOf: string }) {
+function PositionRow({ p, asOf, showBroker }: { p: Position; asOf: string; showBroker: boolean }) {
   const manual = p.price === null && p.value !== null;
   const tag = p.stale
     ? TAGS.stale
@@ -329,6 +342,7 @@ function PositionRow({ p, asOf }: { p: Position; asOf: string }) {
         </div>
       </td>
       <td className="muted">{kindLabel(p.kind)}</td>
+      {showBroker && <td className="muted">{p.accounts.join(' · ')}</td>}
       <td className="r tnum">{formatShares(p.shares)}</td>
       <td className="r tnum muted">
         {p.average_price === null ? '—' : formatPrice(p.average_price, 'EUR')}
