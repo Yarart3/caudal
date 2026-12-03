@@ -54,9 +54,16 @@ class ImportResult:
 
 
 def _products_by_identifier(db: Session, user: User) -> dict[str, Product]:
-    """ISIN, símbolo o ticker → producto. Si chocan, gana el ISIN y luego el símbolo."""
+    """ISIN, símbolo o ticker → producto. Si chocan, gana el ISIN y luego el símbolo.
+
+    Una cripto de Yahoo (`DOGE-EUR`) responde también a su moneda sola (`DOGE`), que es como la
+    llama Trade Republic (R.6d). Es lo que menos manda.
+    """
     lookup: dict[str, Product] = {}
     products = db.scalars(select(Product).where(Product.user_id == user.id)).all()
+    for product in products:
+        if product.kind == "crypto" and product.source_id and "-" in product.source_id:
+            lookup[product.source_id.split("-")[0].strip().upper()] = product
     for attribute in ("ticker", "source_id", "isin"):
         for product in products:
             value = getattr(product, attribute)

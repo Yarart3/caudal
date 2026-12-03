@@ -159,7 +159,7 @@ def tr(login) -> dict:
     client = login("gerard")
     account = client.post("/api/accounts", json={"name": "Trade Republic", "kind": "mixed"})
     add_product("gerard", "ETF Inventado", "XX0000000001", "XXET.DE", "XXET")
-    add_product("gerard", "Moneda Inventada", None, "XXC-EUR", "XXC")
+    add_product("gerard", "Moneda Inventada", None, "XXC-EUR", "", kind="crypto")
     return {"client": client, "account": account.json()["id"]}
 
 

@@ -23,15 +23,17 @@ def csv_file(*lines: str) -> bytes:
     return "\r\n".join([HEADER, *lines]).encode("utf-8")
 
 
-def add_product(username: str, name: str, isin: str | None, symbol: str, ticker: str) -> int:
+def add_product(
+    username: str, name: str, isin: str | None, symbol: str, ticker: str, kind: str = "etf"
+) -> int:
     with SessionLocal() as db:
         user = db.scalar(select(User).where(User.username == username))
         row = Product(
             user_id=user.id,
             name=name,
             isin=isin,
-            ticker=ticker,
-            kind="etf",
+            ticker=ticker or None,
+            kind=kind,
             price_source="yahoo",
             source_id=symbol,
         )
