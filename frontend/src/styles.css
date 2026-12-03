@@ -858,6 +858,27 @@ button.tag {
   cursor: pointer;
 }
 
+.sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sort-btn.on {
+  color: var(--ink);
+}
+
+.sort-arrow {
+  display: inline-block;
+  min-width: 0.8em;
+}
+
 .fold-count {
   font-size: 0.8em;
   font-weight: 600;

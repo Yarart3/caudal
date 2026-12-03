@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { InvestmentSummary, Position, Positions } from '../api';
 import {
   formatDate,
@@ -103,6 +104,42 @@ function PositionsCard({
   asOf: string;
   onAdd: () => void;
 }) {
+  const [sort, setSort] = useState<PositionSort>(loadSort);
+  const items = sortPositions(positions.items, sort);
+
+  function change(next: PositionSort) {
+    setSort(next);
+    saveSort(next);
+  }
+
+  function header(key: SortKey, label: string, right = true) {
+    const on = sort.key === key;
+    const arrow = on ? (sort.dir === 'desc' ? '▾' : '▴') : '';
+    return (
+      <th
+        className={right ? 'r' : undefined}
+        aria-sort={on ? (sort.dir === 'desc' ? 'descending' : 'ascending') : undefined}
+      >
+        <button
+          type="button"
+          className={`sort-btn${on ? ' on' : ''}`}
+          onClick={() =>
+            change(
+              on
+                ? { key, dir: sort.dir === 'desc' ? 'asc' : 'desc' }
+                : { key, dir: SORTS[key].text ? 'asc' : 'desc' },
+            )
+          }
+        >
+          {label}
+          <span aria-hidden="true" className="sort-arrow">
+            {arrow}
+          </span>
+        </button>
+      </th>
+    );
+  }
+
   return (
     <section className="card panel">
       <div className="between">
@@ -114,30 +151,124 @@ function PositionsCard({
       {positions.items.length === 0 ? (
         <p className="muted">Ahora mismo no tienes participaciones de ningún producto.</p>
       ) : (
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ minWidth: 860 }}>
-            <thead>
-              <tr>
-                <th>Producto</th>
-                <th>Broker</th>
-                <th className="r">Participaciones</th>
-                <th className="r">Precio medio</th>
-                <th className="r">Precio actual</th>
-                <th className="r">Valor</th>
-                <th className="r">Plusvalía</th>
-                <th className="r">Peso</th>
-              </tr>
-            </thead>
-            <tbody>
-              {positions.items.map((p) => (
-                <PositionRow key={p.product_id} p={p} asOf={asOf} />
+        <>
+          <div className="field mob-only" style={{ margin: 0 }}>
+            <label htmlFor="pos-sort">Ordenar por</label>
+            <select
+              id="pos-sort"
+              value={`${sort.key}:${sort.dir}`}
+              onChange={(e) => {
+                const [key, dir] = e.target.value.split(':') as [SortKey, SortDir];
+                change({ key, dir });
+              }}
+            >
+              {MOBILE_OPTIONS.map(([key, dir, label]) => (
+                <option key={`${key}:${dir}`} value={`${key}:${dir}`}>
+                  {label}
+                </option>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </select>
+          </div>
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ minWidth: 940 }}>
+              <thead>
+                <tr>
+                  {header('name', 'Producto', false)}
+                  {header('kind', 'Tipo', false)}
+                  <th>Broker</th>
+                  <th className="r">Participaciones</th>
+                  <th className="r">Precio medio</th>
+                  <th className="r">Precio actual</th>
+                  {header('value', 'Valor')}
+                  {header('gain', 'Plusvalía')}
+                  {header('gain_pct', '%')}
+                  {header('weight', 'Peso')}
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((p) => (
+                  <PositionRow key={p.product_id} p={p} asOf={asOf} />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </section>
   );
+}
+
+// ---------- Ordenar «Mis posiciones» (R.6f) ----------
+
+type SortKey = 'name' | 'kind' | 'value' | 'gain' | 'gain_pct' | 'weight';
+type SortDir = 'asc' | 'desc';
+type PositionSort = { key: SortKey; dir: SortDir };
+
+const SORT_STORAGE = 'caudal.positions.sort';
+const DEFAULT_SORT: PositionSort = { key: 'value', dir: 'desc' };
+
+/** Cómo se compara cada columna. Las de texto empiezan A→Z; las de números, de mayor a menor */
+const SORTS: Record<SortKey, { text: boolean; get: (p: Position) => string | number | null }> = {
+  name: { text: true, get: (p) => p.name },
+  kind: { text: true, get: (p) => kindLabel(p.kind) },
+  value: { text: false, get: (p) => (p.value === null ? null : Number(p.value)) },
+  gain: { text: false, get: (p) => (p.gain === null ? null : Number(p.gain)) },
+  gain_pct: { text: false, get: (p) => (p.gain_pct === null ? null : Number(p.gain_pct)) },
+  weight: { text: false, get: (p) => (p.weight === null ? null : Number(p.weight)) },
+};
+
+const MOBILE_OPTIONS: [SortKey, SortDir, string][] = [
+  ['value', 'desc', 'Valor (mayor primero)'],
+  ['value', 'asc', 'Valor (menor primero)'],
+  ['gain', 'desc', 'Plusvalía en € (mayor primero)'],
+  ['gain', 'asc', 'Plusvalía en € (menor primero)'],
+  ['gain_pct', 'desc', 'Plusvalía en % (mayor primero)'],
+  ['gain_pct', 'asc', 'Plusvalía en % (menor primero)'],
+  ['weight', 'desc', 'Peso (mayor primero)'],
+  ['weight', 'asc', 'Peso (menor primero)'],
+  ['name', 'asc', 'Nombre (A → Z)'],
+  ['name', 'desc', 'Nombre (Z → A)'],
+  ['kind', 'asc', 'Tipo (A → Z)'],
+  ['kind', 'desc', 'Tipo (Z → A)'],
+];
+
+function loadSort(): PositionSort {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SORT_STORAGE) ?? 'null') as PositionSort | null;
+    if (saved && saved.key in SORTS && (saved.dir === 'asc' || saved.dir === 'desc')) return saved;
+  } catch {
+    // Un valor raro guardado: se usa el orden por defecto
+  }
+  return DEFAULT_SORT;
+}
+
+function saveSort(sort: PositionSort) {
+  try {
+    localStorage.setItem(SORT_STORAGE, JSON.stringify(sort));
+  } catch {
+    // Navegación privada sin almacenamiento: el orden vale solo para esta visita
+  }
+}
+
+const collator = new Intl.Collator('es-ES', { sensitivity: 'base', numeric: true });
+
+/** Ordena sin tocar la lista original. Lo que no tiene dato (sin precio) va siempre al final */
+function sortPositions(items: Position[], { key, dir }: PositionSort): Position[] {
+  const { get } = SORTS[key];
+  const sign = dir === 'asc' ? 1 : -1;
+  return [...items].sort((a, b) => {
+    const x = get(a);
+    const y = get(b);
+    if (x === null || y === null) {
+      if (x === y) return collator.compare(a.name, b.name);
+      return x === null ? 1 : -1;
+    }
+    const diff =
+      typeof x === 'string' || typeof y === 'string'
+        ? collator.compare(String(x), String(y))
+        : x - y;
+    return diff !== 0 ? sign * diff : collator.compare(a.name, b.name);
+  });
 }
 
 function PositionRow({ p, asOf }: { p: Position; asOf: string }) {
@@ -159,10 +290,11 @@ function PositionRow({ p, asOf }: { p: Position; asOf: string }) {
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           <strong>{p.name}</strong>
           <span className="muted" style={{ fontSize: 12 }}>
-            {[p.isin ?? p.symbol, kindLabel(p.kind)].filter(Boolean).join(' · ')}
+            {p.isin ?? p.symbol}
           </span>
         </div>
       </td>
+      <td className="muted">{kindLabel(p.kind)}</td>
       <td className="muted">{p.accounts.join(' · ')}</td>
       <td className="r tnum">{formatShares(p.shares)}</td>
       <td className="r tnum muted">
@@ -195,11 +327,16 @@ function PositionRow({ p, asOf }: { p: Position; asOf: string }) {
           color: p.gain === null ? undefined : signColor(p.gain),
         }}
       >
-        {p.gain === null
-          ? '—'
-          : `${Number(p.gain) > 0 ? '+' : ''}${formatEur(p.gain)}${
-              p.gain_pct === null ? '' : ` · ${formatPercent(p.gain_pct, { signed: true })}`
-            }`}
+        {p.gain === null ? '—' : `${Number(p.gain) > 0 ? '+' : ''}${formatEur(p.gain)}`}
+      </td>
+      <td
+        className="r tnum"
+        style={{
+          whiteSpace: 'nowrap',
+          color: p.gain_pct === null ? undefined : signColor(p.gain_pct),
+        }}
+      >
+        {p.gain_pct === null ? '—' : formatPercent(p.gain_pct, { signed: true })}
       </td>
       <td className="r muted" style={{ whiteSpace: 'nowrap' }}>
         {p.weight === null ? '—' : formatPercent(p.weight, { digits: 0 })}
