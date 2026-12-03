@@ -16,6 +16,7 @@ import { InvestmentImportCard } from '../components/InvestmentImportCard';
 import { OperationDialog, type OperationMode } from '../components/OperationDialog';
 import { PortfolioOverview } from '../components/PortfolioOverview';
 import { ProductDialog } from '../components/ProductDialog';
+import { FoldTitle } from '../components/FoldTitle';
 import { notifyDataChanged, onDataChanged } from '../events';
 import { formatDate, formatEur, formatMoment, formatPrice, formatShares } from '../format';
 import { kindLabel, operationLabel } from '../investmentLabels';
@@ -489,31 +490,5 @@ function OperationsCard({ data, onOpen }: { data: Data; onOpen: (mode: Operation
         </button>
       )}
     </section>
-  );
-}
-
-/** Título de una tarjeta plegable: un botón con ▸/▾, el nombre y cuántos elementos tiene */
-function FoldTitle({
-  id,
-  title,
-  count,
-  open,
-  onToggle,
-}: {
-  id: string;
-  title: string;
-  count: number;
-  open: boolean;
-  onToggle: () => void;
-}) {
-  return (
-    <h2 id={id}>
-      <button type="button" className="fold-btn" aria-expanded={open} onClick={onToggle}>
-        <span aria-hidden="true" className="muted">
-          {open ? '▾' : '▸'}
-        </span>{' '}
-        {title} <span className="muted fold-count">{count}</span>
-      </button>
-    </h2>
   );
 }

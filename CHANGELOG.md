@@ -7,6 +7,7 @@ Aquí se apunta qué se hace en cada fase. El formato está en `CLAUDE.md` (secc
 - «Mis posiciones» se ordena pulsando el título de Producto, Tipo, Valor, Plusvalía, % o Peso; en el móvil, con «Ordenar por». Por defecto, Valor de mayor a menor. Cada navegador recuerda la elección.
 ### Cambiado
 - La plusvalía en € y en % van en columnas separadas, y el tipo de producto tiene la suya.
+- «Mis posiciones» también se pliega (empieza cerrada, con el número de productos en el título).
 
 ## [Sin publicar] · Fase R, R.6e: Inversiones más corta (2026-12-03)
 ### Cambiado

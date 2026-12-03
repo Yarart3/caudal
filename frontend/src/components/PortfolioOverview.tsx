@@ -12,6 +12,7 @@ import {
   formatSignedRounded,
 } from '../format';
 import { kindLabel } from '../investmentLabels';
+import { FoldTitle } from './FoldTitle';
 import { Kpi } from './Kpi';
 
 const GOOD = 'var(--good)';
@@ -105,6 +106,7 @@ function PositionsCard({
   onAdd: () => void;
 }) {
   const [sort, setSort] = useState<PositionSort>(loadSort);
+  const [open, setOpen] = useState(false);
   const items = sortPositions(positions.items, sort);
 
   function change(next: PositionSort) {
@@ -143,12 +145,18 @@ function PositionsCard({
   return (
     <section className="card panel">
       <div className="between">
-        <h2>Mis posiciones</h2>
+        <FoldTitle
+          id="fold-positions"
+          title="Mis posiciones"
+          count={positions.items.length}
+          open={open}
+          onToggle={() => setOpen(!open)}
+        />
         <button type="button" className="btn btn-sm" style={{ minHeight: 40 }} onClick={onAdd}>
           + Añadir compra / venta
         </button>
       </div>
-      {positions.items.length === 0 ? (
+      {!open ? null : positions.items.length === 0 ? (
         <p className="muted">Ahora mismo no tienes participaciones de ningún producto.</p>
       ) : (
         <>
