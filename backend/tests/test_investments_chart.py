@@ -32,6 +32,7 @@ class FakeYahoo:
     def __init__(self, quotes: dict[str, list[tuple[datetime, str]]], previous: str = "10"):
         self.quotes = quotes
         self.previous = previous
+        self.currency: dict[str, str] = {}
         self.urls: list[str] = []
 
     def __call__(self, url: str, timeout: float) -> bytes:
@@ -42,7 +43,7 @@ class FakeYahoo:
             return json.dumps({"chart": {"result": None, "error": {"code": "Not Found"}}}).encode()
         result = {
             "meta": {
-                "currency": "EUR",
+                "currency": self.currency.get(symbol, "EUR"),
                 "exchangeTimezoneName": "Europe/Madrid",
                 "chartPreviousClose": float(self.previous),
             },
@@ -313,3 +314,39 @@ def fake_product_id(db) -> int:
     from sqlalchemy import select
 
     return db.scalar(select(Product.id).where(Product.source_id == "AAA.DE"))
+
+
+def test_pence_are_converted_like_daily_prices(login, fake_yahoo):
+    """Un ETF de Londres cotiza en peniques (GBp): 2.500 GBp = 25 GBP. Antes se quedaba fuera."""
+    client = login("gerard")
+    today = datetime.now(TZ).date()
+    yesterday = today - timedelta(days=1)
+    with SessionLocal() as db:
+        from app.models import ExchangeRate
+
+        me = user(db)
+        acc = account(db, me, "Broker")
+        etf = product(db, me, "ETF de Londres inventado", "XXL.L", isin="XX0000000044")
+        db.add(
+            Price(
+                product_id=etf.id,
+                date=today - timedelta(days=5),
+                price=D("24"),
+                currency="GBP",
+                source="yahoo",
+                fetched_at=datetime.now(TZ),
+            )
+        )
+        db.add(
+            ExchangeRate(
+                currency="GBP", date=today - timedelta(days=5), rate=D("1.2"), source="yahoo"
+            )
+        )
+        db.commit()
+        op(db, acc, etf, today - timedelta(days=5), "buy", "288.00", "10")
+    fake_yahoo.currency["XXL.L"] = "GBp"
+    fake_yahoo.quotes["XXL.L"] = [(at(yesterday, 16, 30), "2400"), (at(today, 9, 0), "2500")]
+    body = client.get("/api/investments/chart", params={"range": "day"}).json()
+    assert body["intraday"] is True
+    assert body["points"][-1]["value"] == "300.00"  # 10 × 25 GBP × 1,2
+    assert body["gain"] == "12.00"  # 10 × 1 GBP × 1,2

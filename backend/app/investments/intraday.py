@@ -28,6 +28,7 @@ from app.investments.calc import ZERO, cents
 from app.investments.operations import TZ
 from app.investments.portfolio import Market
 from app.models import Account, InvestmentOperation, Product
+from app.prices.service import normalize_currency
 from app.prices.yahoo import Intraday, YahooClient, YahooError
 
 # periodo → (lo que se pide a Yahoo, tamaño del tramo en segundos)
@@ -155,11 +156,16 @@ def intraday_result(
     base: dict[int, Decimal | None] = {}
     window: dict[int, list[tuple[float, Decimal]]] = {}
     for pid, d in data.items():
+        # Como en los precios diarios: 2751,5 GBp → 27,515 GBP, que sí tiene tipo de cambio
+        def eur(price: Decimal, day: date, d: Intraday = d) -> Decimal | None:
+            currency, major = normalize_currency(d.currency, price)
+            return market.to_eur(major, currency, day)
+
         before = [price for moment, price in d.points if local_day(moment) < first_day]
         base_price = before[-1] if before else d.previous_close
-        base[pid] = None if base_price is None else market.to_eur(base_price, d.currency, start)
+        base[pid] = None if base_price is None else eur(base_price, start)
         converted = (
-            (moment.timestamp(), market.to_eur(price, d.currency, local_day(moment)))
+            (moment.timestamp(), eur(price, local_day(moment)))
             for moment, price in d.points
             if in_window(moment)
         )
