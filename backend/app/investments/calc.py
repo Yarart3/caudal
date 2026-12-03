@@ -11,7 +11,7 @@ Convenios (los mismos que la tabla `investment_operations`):
 import math
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 CENT = Decimal("0.01")
@@ -253,6 +253,53 @@ def year_returns(series: Sequence[DayValue]) -> dict[int, Decimal]:
             result[year] = (end.value - previous_end - net) / base
         previous_end = end.value
     return result
+
+
+@dataclass(frozen=True)
+class PeriodResult:
+    """Ganado o perdido desde `start` (R.6g): punto a punto y en total."""
+
+    start: date
+    points: list[tuple[date, Decimal]]  # (día, ganancia acumulada desde `start`)
+    gain: Decimal
+    gain_pct: Decimal | None
+
+
+def period_result(series: Sequence[DayValue], start: date) -> PeriodResult | None:
+    """Lo ganado entre el cierre de `start` y cada día siguiente, sin contar lo aportado.
+
+    ganancia(t) = V_t − V_inicio − Σ flujos de los días (start, t]. Una compra de 100 € sube el
+    valor 100 € y el flujo 100 €: no es ganancia. Un dividendo es un flujo negativo (sale dinero
+    de la cartera), así que sí cuenta como ganancia.
+    El porcentaje es Dietz modificado, como `year_returns`: ganancia / (V_inicio + Σ F_i · w_i).
+    Si `start` es anterior a la primera operación, se parte de 0 el día antes de empezar.
+    None si la serie está vacía.
+    """
+    if not series:
+        return None
+    ordered = sorted(series, key=lambda d: d.date)
+    first = ordered[0].date
+    if start < first:
+        start = first - timedelta(days=1)
+        start_value = ZERO
+    else:
+        start_value = next(d.value for d in reversed(ordered) if d.date <= start)
+    days = [d for d in ordered if d.date > start]
+    points = [(start, ZERO)]
+    flows = ZERO
+    for day in days:
+        flows += day.flow
+        points.append((day.date, cents(day.value - start_value - flows)))
+    gain = points[-1][1]
+    end = days[-1].date if days else start
+    length = (end - start).days
+    weighted = (
+        sum((d.flow * Decimal((end - d.date).days + 1) / Decimal(length) for d in days), ZERO)
+        if length > 0
+        else ZERO
+    )
+    base = start_value + weighted
+    return PeriodResult(start, points, gain, gain / base if base > 0 else None)
 
 
 def max_drawdown(series: Sequence[DayValue]) -> Decimal | None:

@@ -4,6 +4,7 @@
 - GET /api/investments/positions  «Mis posiciones»: una fila por producto que aún se tiene
 - GET /api/investments/benchmark  «¿Y si todo fuera a un indexado?» (parte 3.4c)
 - GET /api/investments/realized   ganancias realizadas por año, con cada venta (Fase 5)
+- GET /api/investments/chart      ganado o perdido en un periodo, día a día (R.6g)
 
 Las cifras salen como texto (`"1234.56"`); los porcentajes, en tanto por uno con 6 decimales
 (`"0.071234"` = 7,12 %). Cada usuario ve solo lo suyo.
@@ -13,18 +14,19 @@ Fase 5: `?long_term=true` en los tres deja solo los productos marcados «a largo
 
 from datetime import date, datetime, timedelta
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, PlainSerializer
 from sqlalchemy.orm import Session
 
+from app.api.investments import _own_investment_account
 from app.api.prices import prices_settings
 from app.auth.deps import current_user
 from app.config import Settings
 from app.db import get_db
 from app.investments.benchmark import BENCHMARKS, BenchmarkPrices, simulate
-from app.investments.calc import cents
+from app.investments.calc import cents, period_result
 from app.investments.operations import TZ
 from app.investments.portfolio import build, summarize
 from app.investments.realized import realized_by_year
@@ -269,3 +271,71 @@ def get_realized(
         )
         for y in realized_by_year(db, user.id, long_term_only=long_term)
     ]
+
+
+# ---------------------------------------------------------------- gráfico (R.6g)
+
+Range = Literal["day", "week", "month", "year", "all"]
+
+
+def range_start(today: date, period: str) -> date:
+    """Día cuyo cierre es el punto de partida. «Día» compara con el cierre de ayer (Yahoo da
+    un precio por día); «Todo», desde antes de la primera operación."""
+    if period == "day":
+        return today - timedelta(days=1)
+    if period == "week":
+        return today - timedelta(days=7)
+    if period == "month":
+        year, month = (today.year, today.month - 1) if today.month > 1 else (today.year - 1, 12)
+        last_day = (date(year + month // 12, month % 12 + 1, 1) - timedelta(days=1)).day
+        return date(year, month, min(today.day, last_day))
+    if period == "year":
+        try:
+            return today.replace(year=today.year - 1)
+        except ValueError:  # 29 de febrero
+            return today.replace(year=today.year - 1, day=28)
+    return date.min
+
+
+class ChartPointOut(BaseModel):
+    date: date
+    gain: Num
+
+
+class ChartOut(BaseModel):
+    range: str
+    account_id: int | None
+    start: date | None
+    end: date
+    gain: Num
+    gain_pct: Num | None
+    points: list[ChartPointOut]
+
+
+@router.get("/chart")
+def get_chart(
+    period: Annotated[Range, Query(alias="range")] = "month",
+    account_id: int | None = None,
+    long_term: bool = False,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+) -> ChartOut:
+    if account_id is not None:
+        _own_investment_account(db, user, account_id)  # 404 si no es suya
+    today = datetime.now(TZ).date()
+    portfolio = build(db, user.id, today, long_term_only=long_term, account_id=account_id)
+    result = period_result(portfolio.series, range_start(today, period))
+    if result is None:
+        return ChartOut(
+            range=period, account_id=account_id, start=None, end=today, gain=Decimal("0.00"),
+            gain_pct=None, points=[],
+        )  # fmt: skip
+    return ChartOut(
+        range=period,
+        account_id=account_id,
+        start=result.start,
+        end=today,
+        gain=result.gain,
+        gain_pct=_rate(result.gain_pct),
+        points=[ChartPointOut(date=d, gain=g) for d, g in result.points],
+    )

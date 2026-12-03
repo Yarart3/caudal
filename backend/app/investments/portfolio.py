@@ -175,9 +175,16 @@ def _day_flow(op: Op) -> Decimal:
     return op.amount if op.kind in ("buy", "fee") else -op.amount
 
 
-def build(db: Session, user_id: int, today: date, long_term_only: bool = False) -> Portfolio:
+def build(
+    db: Session,
+    user_id: int,
+    today: date,
+    long_term_only: bool = False,
+    account_id: int | None = None,
+) -> Portfolio:
     """Cartera del usuario a `today`. Con `long_term_only` (Fase 5) solo cuentan los productos
-    marcados «a largo plazo»: sus operaciones, su valor y, por tanto, TIR y comparativa."""
+    marcados «a largo plazo»: sus operaciones, su valor y, por tanto, TIR y comparativa.
+    Con `account_id` (R.6g), solo las operaciones de esa cuenta (que debe ser del usuario)."""
     query = select(Product).where(Product.user_id == user_id)
     if long_term_only:
         query = query.where(Product.long_term.is_(True))
@@ -186,7 +193,11 @@ def build(db: Session, user_id: int, today: date, long_term_only: bool = False) 
     rows = db.execute(
         select(InvestmentOperation, Account.name)
         .join(Account, Account.id == InvestmentOperation.account_id)
-        .where(Account.user_id == user_id, InvestmentOperation.product_id.in_(by_id or [0]))
+        .where(
+            Account.user_id == user_id,
+            InvestmentOperation.product_id.in_(by_id or [0]),
+            *([InvestmentOperation.account_id == account_id] if account_id is not None else []),
+        )
     ).all()
 
     portfolio = Portfolio(today=today)
