@@ -14,7 +14,6 @@ import { BudgetsCard } from '../components/BudgetsCard';
 import { ForecastCard } from '../components/ForecastCard';
 import { CategorySelect } from '../components/CategorySelect';
 import { MovementsSummary } from '../components/MovementsSummary';
-import { RecurringCard } from '../components/RecurringCard';
 import { StatusBadge } from '../components/StatusBadge';
 import { TransactionDialog } from '../components/TransactionDialog';
 import { onDataChanged } from '../events';
@@ -229,17 +228,14 @@ export function MovementsPage() {
       <MovementsSummary month={month} onMonth={setMonth} accountId={account} />
       {account !== null && (
         <p className="muted" style={{ fontSize: 13, margin: 0 }}>
-          Presupuestos, avisos, pagos recurrentes y previsión son de todas tus cuentas.
+          Presupuestos, avisos y previsión son de todas tus cuentas.
         </p>
       )}
       <section className="r2e">
         <BudgetsCard month={month} />
         <AlertsCard month={month} />
       </section>
-      <section className="r2e">
-        <RecurringCard month={month} />
-        <ForecastCard month={month} />
-      </section>
+      <ForecastCard month={month} />
       <MoneyScope id="tabla-movimientos">
         <section className="card panel">
           <div className="between">

@@ -167,8 +167,11 @@ def _detect(
     return None
 
 
-def detect_recurring(db: Session, user_id: int, first_day: date) -> RecurringSummary:
-    """Pagos recurrentes activos al final del mes elegido, del más caro al más barato (al mes)."""
+def detect_recurring(
+    db: Session, user_id: int, first_day: date, account_id: int | None = None
+) -> RecurringSummary:
+    """Pagos recurrentes activos al final del mes elegido, del más caro al más barato (al mes).
+    Con `account_id` (R.6l), solo los de esa cuenta (ya comprobada que es del usuario)."""
     end = month_end(first_day)
     rows = db.execute(
         select(
@@ -185,6 +188,7 @@ def detect_recurring(db: Session, user_id: int, first_day: date) -> RecurringSum
             Transaction.amount < 0,
             Transaction.date > end - timedelta(days=LOOKBACK_DAYS),
             Transaction.date <= end,
+            *([] if account_id is None else [Transaction.account_id == account_id]),
         )
         .order_by(Transaction.date, Transaction.id)
     ).all()

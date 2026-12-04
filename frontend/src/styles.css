@@ -909,6 +909,55 @@ button.tag {
   box-shadow: 0 1px 2px rgb(0 0 0 / 12%);
 }
 
+.recurring-scroll {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0 6px 0 0;
+  max-height: 84px;
+  overflow-y: scroll;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+/* Barra siempre visible: Safari y Chrome en Mac la esconden si no se le da estilo propio */
+.recurring-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.recurring-scroll::-webkit-scrollbar-track {
+  background: var(--soft);
+  border-radius: 3px;
+}
+.recurring-scroll::-webkit-scrollbar-thumb {
+  background: var(--muted);
+  border-radius: 3px;
+}
+@supports not selector(::-webkit-scrollbar) {
+  .recurring-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--muted) var(--soft);
+  }
+}
+
+.kpi-head {
+  flex-wrap: nowrap;
+  min-height: 0;
+}
+
+.recurring-scroll li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.recurring-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .bank-tabs button {
   white-space: nowrap;
 }

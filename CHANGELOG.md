@@ -2,6 +2,12 @@
 
 Aquí se apunta qué se hace en cada fase. El formato está en `CLAUDE.md` (sección 9).
 
+## [Sin publicar] · Fase R, R.6l: pagos recurrentes arriba (2026-12-04)
+### Cambiado
+- «Pagos recurrentes» pasa a la fila de indicadores de Movimientos, en el sitio de «Tasa de ahorro» (que se quita): el total al mes en grande y la lista debajo, con una barra para deslizar si hay muchos. Pasando el ratón por un pago se ven su categoría, cuenta, frecuencia y próximo cargo. Sigue al banco elegido arriba.
+- `GET /api/recurring` acepta `account_id` (test nuevo, con el de aislamiento).
+- En los indicadores, el ojo ya no baja a otra línea en el móvil cuando la etiqueta es larga.
+
 ## [Sin publicar] · Fase R, R.6k: ojos recordados y bancos en Movimientos (2026-12-04)
 ### Cambiado
 - Cada ojo recuerda si se dejó a la vista u oculto (en este navegador), también al recargar.

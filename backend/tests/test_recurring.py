@@ -288,3 +288,20 @@ def test_users_are_isolated(
         _add(db, padres_account, day, "FIBRA MOVIL", "-62.00")
     assert _keys(_get(gerard)) == ["SPOTIFY"]
     assert _keys(_get(padres)) == ["FIBRA MOVIL"]
+
+
+# ---------- una sola cuenta (R.6l) ----------
+
+
+def test_only_one_account(
+    gerard: TestClient, padres: TestClient, db: Session, account: Account, make_account
+) -> None:
+    wise = make_account("wise", username="gerard")
+    for day in ("2026-07-05", "2026-08-05", "2026-09-05"):
+        _add(db, account, day, "SPOTIFY", "-10.99")
+        _add(db, wise, day, "GIMNASIO", "-30.00")
+    assert sorted(_keys(_get(gerard))) == ["GIMNASIO", "SPOTIFY"]
+    only = gerard.get(f"/api/recurring?month=2026-09&account_id={wise.id}").json()
+    assert (_keys(only), only["monthly_total"]) == (["GIMNASIO"], "30.00")
+    # La cuenta de otro usuario no se puede pedir
+    assert padres.get(f"/api/recurring?account_id={wise.id}").status_code == 404

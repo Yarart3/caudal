@@ -36,7 +36,7 @@ function KpiBody({
   const show = (text: Text) => (typeof text === 'function' ? text() : text);
   return (
     <div className="card panel kpi">
-      <span className="between" style={{ minHeight: 0 }}>
+      <span className="between kpi-head">
         <span className="muted kpi-label">{label}</span>
         {eye && <Eye />}
       </span>

@@ -4,6 +4,7 @@ import { useDashboard } from '../hooks/useDashboard';
 import { addMonths, formatEurRounded, monthName } from '../format';
 import { Donut, IncomeExpenseChart } from './Charts';
 import { Kpi } from './Kpi';
+import { RecurringCard } from './RecurringCard';
 import { MonthSelect } from './MonthSelect';
 import { Eye, Money, MoneyScope } from './MoneyScope';
 
@@ -58,11 +59,7 @@ export function MovementsSummary({
           }
           color="var(--exp-text)"
         />
-        <Kpi
-          label="Tasa de ahorro"
-          value={data.savings_rate === null ? '—' : `${data.savings_rate} %`}
-          hint={() => `Ahorrado: ${formatEurRounded(data.savings)}`}
-        />
+        <RecurringCard month={data.month} accountId={accountId} />
       </section>
       <section className="r2">
         <IncomeExpenseChart history={data.history} />

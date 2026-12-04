@@ -669,8 +669,10 @@ export const api = {
   saveBudgets: (items: BudgetChange[], month?: string) =>
     request<Budgets>(`/api/budgets${queryString({ month })}`, { method: 'PUT', body: { items } }),
   alerts: (month?: string) => request<Alerts>(`/api/alerts${queryString({ month })}`),
-  recurring: (month?: string) =>
-    request<RecurringSummary>(`/api/recurring${queryString({ month })}`),
+  recurring: (month?: string, accountId?: number | null) =>
+    request<RecurringSummary>(
+      `/api/recurring${queryString({ month, account_id: accountId ?? undefined })}`,
+    ),
   forecast: (month?: string) => request<Forecast>(`/api/forecast${queryString({ month })}`),
   goal: (month?: string) => request<Goal>(`/api/goals${queryString({ month })}`),
   saveGoal: (name: string, targetAmount: string, month?: string) =>
