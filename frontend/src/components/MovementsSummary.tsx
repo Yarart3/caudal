@@ -1,7 +1,7 @@
 import { useCallback, type ReactNode } from 'react';
 import { api } from '../api';
 import { useDashboard } from '../hooks/useDashboard';
-import { addMonths, formatEurRounded, monthName } from '../format';
+import { addMonths, formatEur, formatEurRounded, monthName } from '../format';
 import { Blocks } from './Blocks';
 import { Donut, IncomeExpenseChart } from './Charts';
 import { Kpi } from './Kpi';
@@ -50,7 +50,7 @@ export function MovementsSummary({
           dinero: (
             <Kpi
               label="Dinero en cuentas"
-              value={() => formatEurRounded(data.cash_total)}
+              value={() => formatEur(data.cash_total)}
               hint="Liquidez disponible"
             />
           ),

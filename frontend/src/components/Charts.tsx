@@ -1,12 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import type { AccountBalance, CashflowMonth, NetWorthMonth } from '../api';
-import {
-  formatEur,
-  formatEurRounded,
-  formatMonth,
-  formatMonthShort,
-  formatSigned,
-} from '../format';
+import { formatEur, formatMonth, formatMonthShort, formatSigned } from '../format';
 import { useMoneyHidden } from '../privacy';
 import { Eye, MoneyScope } from './MoneyScope';
 
@@ -304,7 +298,7 @@ function EntityBarsBody({ accounts }: { accounts: AccountBalance[] }) {
                 className="tnum"
                 title={`Invertido ${formatEur(a.invested)} · liquidez ${formatEur(a.balance)}`}
               >
-                {formatEurRounded((Number(a.balance) + Number(a.invested)).toFixed(2))}
+                {formatEur((Number(a.balance) + Number(a.invested)).toFixed(2))}
               </strong>
             </div>
             <div className="track" style={{ height: 10 }}>
