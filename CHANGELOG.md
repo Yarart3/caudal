@@ -4,7 +4,7 @@ Aquí se apunta qué se hace en cada fase. El formato está en `CLAUDE.md` (secc
 
 ## [Sin publicar] · Fase R, R.6n: más desplegables (2026-12-04)
 ### Cambiado
-- «Categorías» y «Reglas» en Ajustes y la lista de «Movimientos» se pliegan como Operaciones o Productos, con su número al lado. Cada navegador recuerda si se dejaron abiertas (`hooks/useFold.ts`); la primera vez, cerradas.
+- «Pantallas», «Categorías» y «Reglas» en Ajustes y la lista de «Movimientos» se pliegan como Operaciones o Productos, con su número al lado. Cada navegador recuerda si se dejaron abiertas (`hooks/useFold.ts`); la primera vez, cerradas.
 
 ## [Sin publicar] · Fase R, R.6m: pantallas configurables (2026-12-04)
 ### Añadido

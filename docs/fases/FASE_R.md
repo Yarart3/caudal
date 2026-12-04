@@ -63,6 +63,7 @@ Este documento explica qué se ha hecho, cómo y por qué. Se irá completando h
 | R.6m | Ajustes → Pantallas: elegir qué tarjetas salen en cada pestaña y su orden; lo quitado en la R.6 vuelve, oculto | `let each user choose and order the cards of each screen (phase R, step R.6m)` | ✅ |
 | R.6n | «Categorías» (Ajustes) y la lista de «Movimientos», plegables y recordadas | `fold categories and the movements list (phase R, step R.6n)` | ✅ |
 | R.6n | «Reglas» (Ajustes), también plegable | `fold the rules card (phase R, step R.6n)` | ✅ |
+| R.6n | «Pantallas» (Ajustes), también plegable | `fold the screens card (phase R, step R.6n)` | ✅ |
 | R.7a | Servidor en casa: `docker-compose.server.yml` y `scripts/linux/` (actualizar, restaurar, restablecer, estado) | `add home server compose file and linux scripts (phase R, step R.7a)` · `check backup folders with sudo and show cloud upload in server status (phase R, step R.7a)` | ✅ |
 | R.7b | Restaurar sobre una base vacía (servidor recién montado) sin copia previa | `skip the backup before restoring onto an empty database (phase R, step R.7b)` | ✅ |
 | R.7c | Documentación del servidor en casa | `docs: record home server and tailscale access (phase R, step R.7c)` | ✅ |

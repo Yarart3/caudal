@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
 import { errorMessage } from '../api';
+import { useFold } from '../hooks/useFold';
 import { saveLayout, useSavedLayout } from '../hooks/useLayout';
+import { FoldTitle } from './FoldTitle';
 import { resolveLayout, SCREENS, type BlockDef, type SavedLayout, type Screen } from '../layout';
 
 /**
@@ -15,6 +17,7 @@ export function ScreensCard() {
   const [local, setLocal] = useState<SavedLayout | null | undefined>(undefined);
   const saved = local !== undefined ? local : server;
   const queue = useRef<Promise<void>>(Promise.resolve());
+  const [open, toggleOpen] = useFold('screens');
   const [screen, setScreen] = useState<Screen>('movimientos');
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const blocks = resolveLayout(screen, saved ?? null);
@@ -59,60 +62,70 @@ export function ScreensCard() {
 
   return (
     <section className="card panel">
-      <h2>Pantallas</h2>
-      <p className="muted" style={{ fontSize: 13, margin: 0 }}>
-        Elige qué se ve en cada pestaña y en qué orden. Lo que quites no se borra: puedes volver a
-        ponerlo cuando quieras. Se guarda al momento y vale también en el móvil.
-      </p>
-      <div className="seg" role="group" aria-label="Pantalla">
-        {SCREENS.map((s) => (
-          <button
-            key={s.screen}
-            type="button"
-            className={screen === s.screen ? 'on' : undefined}
-            aria-pressed={screen === s.screen}
-            onClick={() => {
-              setScreen(s.screen);
-              setStatus(null);
-            }}
-          >
-            {s.title}
-          </button>
-        ))}
-      </div>
-      {saved === undefined ? (
-        <p className="muted">Cargando…</p>
-      ) : (
-        <div className="screens-lists">
-          <BlockList
-            title="Indicadores (fila de arriba)"
-            group={kpis}
-            onToggle={(id) => toggle(kpis, id)}
-            onMove={(i, step) => move(kpis, i, step)}
-          />
-          <BlockList
-            title="Tarjetas"
-            group={cards}
-            onToggle={(id) => toggle(cards, id)}
-            onMove={(i, step) => move(cards, i, step)}
-          />
-        </div>
+      <FoldTitle
+        id="fold-screens"
+        title="Pantallas"
+        count={SCREENS.length}
+        open={open}
+        onToggle={toggleOpen}
+      />
+      {open && (
+        <>
+          <p className="muted" style={{ fontSize: 13, margin: 0 }}>
+            Elige qué se ve en cada pestaña y en qué orden. Lo que quites no se borra: puedes volver
+            a ponerlo cuando quieras. Se guarda al momento y vale también en el móvil.
+          </p>
+          <div className="seg" role="group" aria-label="Pantalla">
+            {SCREENS.map((s) => (
+              <button
+                key={s.screen}
+                type="button"
+                className={screen === s.screen ? 'on' : undefined}
+                aria-pressed={screen === s.screen}
+                onClick={() => {
+                  setScreen(s.screen);
+                  setStatus(null);
+                }}
+              >
+                {s.title}
+              </button>
+            ))}
+          </div>
+          {saved === undefined ? (
+            <p className="muted">Cargando…</p>
+          ) : (
+            <div className="screens-lists">
+              <BlockList
+                title="Indicadores (fila de arriba)"
+                group={kpis}
+                onToggle={(id) => toggle(kpis, id)}
+                onMove={(i, step) => move(kpis, i, step)}
+              />
+              <BlockList
+                title="Tarjetas"
+                group={cards}
+                onToggle={(id) => toggle(cards, id)}
+                onMove={(i, step) => move(cards, i, step)}
+              />
+            </div>
+          )}
+          <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={!saved?.[screen]}
+              onClick={() => store(null)}
+            >
+              Volver al orden de fábrica de {title}
+            </button>
+            {status && (
+              <span className={status.ok ? 'muted' : 'err'} role="status" style={{ fontSize: 13 }}>
+                {status.text}
+              </span>
+            )}
+          </div>
+        </>
       )}
-      <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
-        <button
-          type="button"
-          className="btn btn-sm"
-          disabled={!saved?.[screen]}
-          onClick={() => store(null)}
-        >
-          Volver al orden de fábrica de {title}
-        </button>
-        {status && (
-          <span className={status.ok ? 'muted' : 'err'} role="status" style={{ fontSize: 13 }}>
-            {status.text}
-          </span>
-        )}
-      </div>
     </section>
   );
 }
