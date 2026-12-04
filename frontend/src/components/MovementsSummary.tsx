@@ -1,7 +1,7 @@
 import { useCallback, type ReactNode } from 'react';
 import { api } from '../api';
 import { useDashboard } from '../hooks/useDashboard';
-import { addMonths, formatEur, formatEurRounded, monthName } from '../format';
+import { addMonths, formatEur, monthName } from '../format';
 import { Blocks } from './Blocks';
 import { Donut, IncomeExpenseChart } from './Charts';
 import { Kpi } from './Kpi';
@@ -57,7 +57,7 @@ export function MovementsSummary({
           ingresos: (
             <Kpi
               label="Ingresos del mes"
-              value={() => formatEurRounded(data.income)}
+              value={() => formatEur(data.income)}
               hint={`Ingresos de ${monthName(data.month)}`}
               color="var(--good)"
             />
@@ -65,7 +65,7 @@ export function MovementsSummary({
           gastos: (
             <Kpi
               label="Gastos del mes"
-              value={() => formatEurRounded(data.expense)}
+              value={() => formatEur(data.expense)}
               hint={
                 change === null
                   ? `Sin gastos en ${previous}`
@@ -78,7 +78,7 @@ export function MovementsSummary({
             <Kpi
               label="Tasa de ahorro"
               value={data.savings_rate === null ? '—' : `${data.savings_rate} %`}
-              hint={() => `Ahorrado: ${formatEurRounded(data.savings)}`}
+              hint={() => `Ahorrado: ${formatEur(data.savings)}`}
             />
           ),
           recurrentes: <RecurringCard month={data.month} accountId={accountId} />,
@@ -105,7 +105,7 @@ export function MovementsSummary({
                           Total
                         </span>
                         <span className="num" style={{ fontWeight: 700, fontSize: 18 }}>
-                          <Money>{() => formatEurRounded(data.expense)}</Money>
+                          <Money>{() => formatEur(data.expense)}</Money>
                         </span>
                       </>
                     }
