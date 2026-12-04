@@ -2,6 +2,10 @@
 
 Aquí se apunta qué se hace en cada fase. El formato está en `CLAUDE.md` (sección 9).
 
+## [Sin publicar] · Fase R, R.6j: extracto real de Wise (2026-12-04)
+### Corregido
+- El extracto de Wise descargado de la web daba «No se encuentra la columna Fecha». El archivo declara su hoja como si tuviera una sola celda (`A1:A1`) y openpyxl, en modo `read_only`, se fiaba de eso y solo leía la primera columna. Ahora `open_workbook` llama a `reset_dimensions()` en cada hoja y mide las filas de verdad. Comprobado con el archivo real (solo recuentos: 112 movimientos, 0 errores, el saldo cuadra) y con un test que rompe así el ejemplo inventado (808 tests).
+
 ## [Sin publicar] · Fase R, R.6i: dinero oculto (2026-12-04)
 ### Añadido
 - Todas las cantidades de dinero y las participaciones salen ocultas («••• €») por defecto. Cada indicador, gráfico y tarjeta con dinero tiene **su propio ojo** al lado del título, que destapa solo esa tarjeta. Al recargar o volver a entrar, vuelven a ocultarse. Los porcentajes y la forma de los gráficos se siguen viendo.

@@ -391,3 +391,27 @@ def test_wise_missing_description_column() -> None:
     wb = _xlsx(headers, [["CARD-1", "01/10/2026", -1, "EUR"]], title="All transactions")
     with pytest.raises(ImportFormatError, match="No se encuentra la columna «Descripción»"):
         check_format(wb, "wise").parse(wb)
+
+
+def test_wise_with_a_wrong_declared_size() -> None:
+    """R.6j: el extracto real de Wise declara la hoja como A1:A1. Antes solo se leía la primera
+    columna y salía «No se encuentra la columna Fecha»."""
+    import re
+    import zipfile
+
+    source = BytesIO((SAMPLES / "wise_ejemplo.xlsx").read_bytes())
+    broken = BytesIO()
+    with zipfile.ZipFile(source) as zin, zipfile.ZipFile(broken, "w") as zout:
+        for item in zin.infolist():
+            data = zin.read(item.filename)
+            if item.filename.startswith("xl/worksheets/sheet"):
+                text = data.decode("utf-8")
+                if "<dimension" in text:
+                    text = re.sub(r'<dimension ref="[^"]*"', '<dimension ref="A1:A1"', text)
+                else:
+                    text = text.replace("<sheetData", '<dimension ref="A1:A1"/><sheetData', 1)
+                data = text.encode("utf-8")
+            zout.writestr(item, data)
+    workbook = open_workbook(broken.getvalue())
+    importer = check_format(workbook, "wise")
+    assert len(importer.parse(workbook).transactions) == 4  # como test_wise_sample

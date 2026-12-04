@@ -93,9 +93,15 @@ class Importer(ABC):
 def open_workbook(data: bytes) -> Workbook:
     """Abre un .xlsx desde memoria. `data_only` da el valor calculado de las fórmulas."""
     try:
-        return load_workbook(BytesIO(data), read_only=True, data_only=True)
+        workbook = load_workbook(BytesIO(data), read_only=True, data_only=True)
     except (BadZipFile, InvalidFileException, KeyError, OSError, ValueError):
         raise ImportFormatError("El archivo no es un Excel (.xlsx) válido") from None
+    # En modo `read_only`, openpyxl se fía del tamaño que declara la hoja. Wise lo escribe mal
+    # (A1:A1) y solo se leía la primera columna: «No se encuentra la columna Fecha» (R.6j).
+    # Sin él, recorre las filas y mira hasta dónde llegan de verdad.
+    for sheet in workbook.worksheets:
+        sheet.reset_dimensions()
+    return workbook
 
 
 # ---------- Cabeceras y filas ----------

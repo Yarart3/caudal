@@ -57,6 +57,7 @@ Este documento explica qué se ha hecho, cómo y por qué. Se irá completando h
 | R.6h | Las posiciones van dentro de la tarjeta del gráfico y siguen a la cuenta elegida arriba | `show the chosen account's positions inside the chart card (phase R, step R.6h)` | ✅ |
 | R.6i | Dinero oculto por defecto; el ojo de la cabecera lo enseña | `hide money by default behind an eye button (phase R, step R.6i)` | ✅ |
 | R.6i | Un ojo en cada tarjeta con dinero en lugar de uno general | `give each money card its own eye (phase R, step R.6i)` | ✅ |
+| R.6j | Corregido: el extracto real de Wise daba «No se encuentra la columna Fecha» (declara su hoja como A1:A1) | `read wise statements that declare a wrong sheet size (phase R, step R.6j)` | ✅ |
 | R.7a | Servidor en casa: `docker-compose.server.yml` y `scripts/linux/` (actualizar, restaurar, restablecer, estado) | `add home server compose file and linux scripts (phase R, step R.7a)` · `check backup folders with sudo and show cloud upload in server status (phase R, step R.7a)` | ✅ |
 | R.7b | Restaurar sobre una base vacía (servidor recién montado) sin copia previa | `skip the backup before restoring onto an empty database (phase R, step R.7b)` | ✅ |
 | R.7c | Documentación del servidor en casa | `docs: record home server and tailscale access (phase R, step R.7c)` | ✅ |
