@@ -72,8 +72,9 @@ export function ScreensCard() {
       {open && (
         <>
           <p className="muted" style={{ fontSize: 13, margin: 0 }}>
-            Elige qué se ve en cada pestaña y en qué orden. Lo que quites no se borra: puedes volver
-            a ponerlo cuando quieras. Se guarda al momento y vale también en el móvil.
+            Elige qué se ve en cada pestaña y en qué orden, y el orden de la barra lateral. Lo que
+            quites no se borra: puedes volver a ponerlo cuando quieras. Se guarda al momento y vale
+            también en el móvil.
           </p>
           <div className="seg" role="group" aria-label="Pantalla">
             {SCREENS.map((s) => (
@@ -93,6 +94,16 @@ export function ScreensCard() {
           </div>
           {saved === undefined ? (
             <p className="muted">Cargando…</p>
+          ) : screen === 'barra' ? (
+            <div className="screens-lists">
+              <BlockList
+                title="Orden de las pestañas (en el móvil, Ajustes va en «Más»)"
+                group={cards}
+                fixed
+                onToggle={() => undefined}
+                onMove={(i, step) => move(cards, i, step)}
+              />
+            </div>
           ) : (
             <div className="screens-lists">
               <BlockList
@@ -116,7 +127,7 @@ export function ScreensCard() {
               disabled={!saved?.[screen]}
               onClick={() => store(null)}
             >
-              Volver al orden de fábrica de {title}
+              Volver al orden de fábrica de {screen === 'barra' ? 'la barra lateral' : title}
             </button>
             {status && (
               <span className={status.ok ? 'muted' : 'err'} role="status" style={{ fontSize: 13 }}>
@@ -133,11 +144,14 @@ export function ScreensCard() {
 function BlockList({
   title,
   group,
+  fixed = false,
   onToggle,
   onMove,
 }: {
   title: string;
   group: BlockDef[];
+  /** Solo se ordenan, sin casilla para ocultar (la barra lateral) */
+  fixed?: boolean;
   onToggle: (id: string) => void;
   onMove: (index: number, step: -1 | 1) => void;
 }) {
@@ -149,10 +163,14 @@ function BlockList({
       <ul className="screens-list">
         {group.map((b, i) => (
           <li key={b.id} className={b.visible ? undefined : 'off'}>
-            <label className="check" style={{ minHeight: 0 }}>
-              <input type="checkbox" checked={b.visible} onChange={() => onToggle(b.id)} />
-              {b.label}
-            </label>
+            {fixed ? (
+              <span>{b.label}</span>
+            ) : (
+              <label className="check" style={{ minHeight: 0 }}>
+                <input type="checkbox" checked={b.visible} onChange={() => onToggle(b.id)} />
+                {b.label}
+              </label>
+            )}
             <span className="row" style={{ gap: 4 }}>
               <button
                 type="button"

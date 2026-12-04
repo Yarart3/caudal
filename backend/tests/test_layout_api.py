@@ -40,3 +40,19 @@ def test_rejects_unknown_screens_and_bad_ids(login) -> None:
         {"movimientos": [{"id": "x", "visible": True}] * 41},
     ):
         assert gerard.put("/api/layout", json={"layout": bad}).status_code == 422
+
+
+def test_saves_the_sidebar_order(login) -> None:
+    """R.6o: el orden de la barra lateral va con lo demás de Ajustes → Pantallas."""
+    gerard = login("gerard")
+    order = {
+        "barra": [
+            {"id": "movimientos", "visible": True},
+            {"id": "patrimonio", "visible": True},
+            {"id": "ajustes", "visible": True},
+            {"id": "inversiones", "visible": True},
+        ]
+    }
+    assert gerard.put("/api/layout", json={"layout": order}).status_code == 200
+    assert gerard.get("/api/layout").json() == {"layout": order}
+    assert login("padres").get("/api/layout").json() == {"layout": None}

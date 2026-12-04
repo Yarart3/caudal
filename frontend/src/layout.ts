@@ -3,7 +3,8 @@
 // ordenador. Aquí está el orden «de fábrica»; lo que Gerard quitó en la R.6 sale oculto, pero
 // sigue en la app y se puede volver a poner.
 
-export type Screen = 'patrimonio' | 'movimientos' | 'inversiones';
+/** «barra» no es una pantalla: es el orden de las pestañas de la barra lateral (R.6o) */
+export type Screen = 'patrimonio' | 'movimientos' | 'inversiones' | 'barra';
 
 /** kpi: en la fila de indicadores. El resto, de una rejilla de 6 columnas. */
 export type Size = 'kpi' | 'full' | 'two-thirds' | 'half' | 'third';
@@ -64,6 +65,17 @@ export const SCREENS: { screen: Screen; title: string; blocks: BlockDef[] }[] = 
       { id: 'productos', label: 'Productos', size: 'full', visible: true },
       { id: 'importar', label: 'Importar historial', size: 'full', visible: true },
       { id: 'cuentas', label: 'Cuentas de inversión', size: 'full', visible: true },
+    ],
+  },
+  {
+    // R.6o: solo se ordenan, no se ocultan (si no, no se podría volver a Ajustes)
+    screen: 'barra',
+    title: 'Barra lateral',
+    blocks: [
+      { id: 'patrimonio', label: 'Patrimonio', size: 'full', visible: true },
+      { id: 'movimientos', label: 'Movimientos', size: 'full', visible: true },
+      { id: 'inversiones', label: 'Inversiones', size: 'full', visible: true },
+      { id: 'ajustes', label: 'Ajustes', size: 'full', visible: true },
     ],
   },
 ];

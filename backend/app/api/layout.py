@@ -17,7 +17,8 @@ from app.models import User
 
 router = APIRouter(prefix="/api/layout", tags=["layout"])
 
-Screen = Literal["patrimonio", "movimientos", "inversiones"]
+# «barra»: el orden de las pestañas de la barra lateral (R.6o); sus «tarjetas» son las pestañas
+Screen = Literal["patrimonio", "movimientos", "inversiones", "barra"]
 BlockId = Annotated[str, StringConstraints(pattern=r"^[a-z0-9-]{1,40}$")]
 
 

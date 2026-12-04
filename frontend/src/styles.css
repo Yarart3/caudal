@@ -382,7 +382,7 @@ p {
 /* --- Panel: barra lateral y contenido (parte 3.4, como en la maqueta) --- */
 .shell {
   display: grid;
-  grid-template-columns: 232px minmax(0, 1fr);
+  grid-template-columns: var(--side-w, 232px) minmax(0, 1fr);
   min-height: 100vh;
 }
 
@@ -398,6 +398,101 @@ p {
   height: 100vh;
 }
 
+/* --- Barra lateral: plegar y cambiar el ancho (R.6o) --- */
+.side-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 0 0 8px;
+  min-height: 36px;
+}
+
+.side-fold {
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #c9ccc5;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.side-fold:hover,
+.side-fold:focus-visible {
+  background: #2a2f35;
+  color: #fff;
+}
+
+.side-fold svg,
+.sidenav svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.side-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.side.folded {
+  padding: 24px 10px;
+}
+
+.side.folded .side-head {
+  flex-direction: column;
+  padding: 0;
+  gap: 12px;
+}
+
+.side.folded .side-fold {
+  margin-left: 0;
+}
+
+.side.folded .side-text {
+  display: none;
+}
+
+.side.folded .sidenav button {
+  justify-content: center;
+  padding: 10px 0;
+  position: relative;
+}
+
+.side.folded .sidenav .count {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  margin: 0;
+}
+
+.side-grip {
+  position: absolute;
+  top: 0;
+  right: -3px;
+  width: 6px;
+  height: 100%;
+  cursor: col-resize;
+  z-index: 3;
+  touch-action: none;
+}
+
+.side-grip:hover,
+.side-grip:focus-visible,
+.resizing .side-grip {
+  background: var(--accent);
+  outline: none;
+}
+
+.resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+
 .sidenav {
   display: flex;
   flex-direction: column;
@@ -405,6 +500,9 @@ p {
 }
 
 .sidenav button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   text-align: left;
   border: 0;
   cursor: pointer;

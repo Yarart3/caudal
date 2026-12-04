@@ -1,19 +1,179 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+} from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useAuth } from './auth/AuthContext';
 import { BackupIndicator } from './components/BackupIndicator';
 import { Modal } from './components/Modal';
+import { useScreenLayout } from './hooks/useLayout';
 import { useReviewCount } from './hooks/useReviewCount';
 import { Logo } from './Logo';
 
 export type Section = 'Patrimonio' | 'Movimientos' | 'Inversiones' | 'Ajustes' | 'Más';
 
-const SECTIONS: { name: Section; path: string }[] = [
-  { name: 'Patrimonio', path: '/patrimonio' },
-  { name: 'Movimientos', path: '/movimientos' },
-  { name: 'Inversiones', path: '/inversiones' },
-  { name: 'Ajustes', path: '/ajustes' },
+type Tab = { id: string; name: Section; path: string; icon: ReactNode };
+
+/** Las pestañas, con su icono (el mismo en la barra lateral plegada y en la de abajo del móvil) */
+const SECTIONS: Tab[] = [
+  {
+    id: 'patrimonio',
+    name: 'Patrimonio',
+    path: '/patrimonio',
+    icon: (
+      <>
+        <path d="M3 17l6-6 4 4 8-8" />
+        <path d="M15 7h6v6" />
+      </>
+    ),
+  },
+  {
+    id: 'movimientos',
+    name: 'Movimientos',
+    path: '/movimientos',
+    icon: (
+      <>
+        <path d="M7 4v16M3 16l4 4 4-4" />
+        <path d="M17 20V4M13 8l4-4 4 4" />
+      </>
+    ),
+  },
+  {
+    id: 'inversiones',
+    name: 'Inversiones',
+    path: '/inversiones',
+    icon: (
+      <>
+        <path d="M12 3a9 9 0 1 0 9 9h-9z" />
+        <path d="M15 3.5A9 9 0 0 1 20.5 9H15z" />
+      </>
+    ),
+  },
+  {
+    id: 'ajustes',
+    name: 'Ajustes',
+    path: '/ajustes',
+    icon: (
+      <>
+        <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" />
+        <circle cx="16" cy="6" r="2" />
+        <circle cx="10" cy="12" r="2" />
+        <circle cx="18" cy="18" r="2" />
+      </>
+    ),
+  },
 ];
+
+/** Las pestañas en el orden de Ajustes → Pantallas → Barra lateral (R.6o) */
+function useTabs(): Tab[] {
+  const order = useScreenLayout('barra');
+  return order.flatMap((b) => SECTIONS.filter((t) => t.id === b.id));
+}
+
+function Icon({ children }: { children: ReactNode }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {children}
+    </svg>
+  );
+}
+
+// Ancho de la barra lateral y si está plegada (R.6o). Es cosa de cada equipo (localStorage),
+// como el tema: en el Mac y en el PC no tiene por qué ser igual.
+const SIDE_STORAGE = 'caudal.side';
+const SIDE_DEFAULT = 232;
+const SIDE_MIN = 180;
+const SIDE_MAX = 360;
+const SIDE_FOLDED = 68;
+/** Al arrastrar el borde por debajo de esto, se pliega */
+const SIDE_FOLD_AT = 130;
+
+type SideState = { width: number; folded: boolean };
+
+const clampWidth = (w: number) => Math.round(Math.min(SIDE_MAX, Math.max(SIDE_MIN, w)));
+
+function loadSide(): SideState {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SIDE_STORAGE) ?? 'null') as SideState | null;
+    if (saved && typeof saved.width === 'number' && typeof saved.folded === 'boolean') {
+      return { width: clampWidth(saved.width), folded: saved.folded };
+    }
+  } catch {
+    // Lo guardado no vale: el de fábrica
+  }
+  return { width: SIDE_DEFAULT, folded: false };
+}
+
+function saveSide(side: SideState) {
+  localStorage.setItem(SIDE_STORAGE, JSON.stringify(side));
+}
+
+/** Plegar y cambiar el ancho de la barra lateral, arrastrando el borde o con el teclado */
+function useSide() {
+  const [side, setSide] = useState<SideState>(loadSide);
+  const [dragging, setDragging] = useState(false);
+
+  function update(next: SideState) {
+    setSide(next);
+    saveSide(next);
+  }
+
+  function fromPointer(x: number): SideState {
+    // La barra empieza en el borde izquierdo de la ventana: el ancho es la x del ratón
+    return x < SIDE_FOLD_AT ? { ...side, folded: true } : { width: clampWidth(x), folded: false };
+  }
+
+  const grip = {
+    onPointerDown(e: PointerEvent<HTMLDivElement>) {
+      e.preventDefault();
+      e.currentTarget.setPointerCapture(e.pointerId);
+      setDragging(true);
+    },
+    onPointerMove(e: PointerEvent<HTMLDivElement>) {
+      if (dragging) setSide(fromPointer(e.clientX));
+    },
+    onPointerUp(e: PointerEvent<HTMLDivElement>) {
+      if (!dragging) return;
+      setDragging(false);
+      update(fromPointer(e.clientX));
+    },
+    onDoubleClick() {
+      update({ width: SIDE_DEFAULT, folded: false });
+    },
+    onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+      const step = e.key === 'ArrowLeft' ? -16 : e.key === 'ArrowRight' ? 16 : 0;
+      if (step === 0) return;
+      e.preventDefault();
+      if (side.folded) {
+        if (step > 0) update({ ...side, folded: false });
+      } else if (step < 0 && side.width <= SIDE_MIN) {
+        update({ ...side, folded: true });
+      } else {
+        update({ width: clampWidth(side.width + step), folded: false });
+      }
+    },
+  };
+
+  return {
+    folded: side.folded,
+    width: side.folded ? SIDE_FOLDED : side.width,
+    dragging,
+    toggle: () => update({ ...side, folded: !side.folded }),
+    grip,
+  };
+}
 
 /**
  * Lleva el mes elegido (`?mes=`) de una pestaña a otra: si miras octubre en Patrimonio y pasas
@@ -52,6 +212,8 @@ export function AppShell({
   const [leaving, setLeaving] = useState(false);
   const [adding, setAdding] = useState(false);
   const reviewCount = useReviewCount();
+  const tabs = useTabs();
+  const side = useSide();
 
   // Al volver a la pestaña, comprueba si la sesión ha caducado mientras tanto
   useEffect(() => {
@@ -76,18 +238,47 @@ export function AppShell({
   }
 
   const pending = reviewCount ?? 0;
+  // En el móvil, Ajustes va dentro de «Más»: abajo, las otras tres en el orden elegido
+  const mobileTabs = tabs.filter((t) => t.id !== 'ajustes');
+  const tabButton = ({ name, path, icon }: Tab) => (
+    <TabButton
+      key={name}
+      label={name}
+      on={current === name}
+      count={name === 'Movimientos' ? pending : 0}
+      onClick={() => navigate(withMonth(path))}
+      icon={icon}
+    />
+  );
 
   return (
-    <div className="shell">
-      <aside className="side no-print">
-        <div className="row" style={{ padding: '0 8px' }}>
+    <div
+      className={side.dragging ? 'shell resizing' : 'shell'}
+      style={{ '--side-w': `${side.width}px` } as CSSProperties}
+    >
+      <aside className={side.folded ? 'side no-print folded' : 'side no-print'}>
+        <div className="side-head">
           <Logo />
-          <span className="num" style={{ fontWeight: 700, fontSize: 18 }}>
+          <span className="num side-text" style={{ fontWeight: 700, fontSize: 18 }}>
             Caudal
           </span>
+          <button
+            type="button"
+            className="side-fold"
+            onClick={side.toggle}
+            aria-expanded={!side.folded}
+            aria-label={side.folded ? 'Desplegar la barra lateral' : 'Plegar la barra lateral'}
+            title={side.folded ? 'Desplegar' : 'Plegar'}
+          >
+            <Icon>
+              <rect x="3" y="4" width="18" height="16" rx="2" />
+              <path d="M9 4v16" />
+              <path d={side.folded ? 'M13 10l2 2-2 2' : 'M16 10l-2 2 2 2'} />
+            </Icon>
+          </button>
         </div>
         <nav className="sidenav" aria-label="Secciones">
-          {SECTIONS.map(({ name, path }) => {
+          {tabs.map(({ name, path, icon }) => {
             const on = name === current;
             const count = name === 'Movimientos' ? pending : 0;
             return (
@@ -96,9 +287,12 @@ export function AppShell({
                 type="button"
                 className={on ? 'on' : undefined}
                 aria-current={on ? 'page' : undefined}
+                aria-label={side.folded ? name : undefined}
+                title={side.folded ? name : undefined}
                 onClick={() => navigate(withMonth(path))}
               >
-                {name}
+                <Icon>{icon}</Icon>
+                <span className="side-text">{name}</span>
                 {count > 0 && (
                   <span className="count" title={`${count} por revisar`}>
                     {count}
@@ -109,10 +303,22 @@ export function AppShell({
             );
           })}
         </nav>
-        <div className="sidefoot">
+        <div className="sidefoot side-text">
           <strong style={{ color: '#fff' }}>Solo en tu casa</strong>
           <span>Tus datos no salen de tu servidor.</span>
         </div>
+        <div
+          className="side-grip"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Ancho de la barra lateral (flechas para cambiarlo, doble clic para el de fábrica)"
+          aria-valuemin={SIDE_FOLDED}
+          aria-valuemax={SIDE_MAX}
+          aria-valuenow={side.width}
+          tabIndex={0}
+          title="Arrastra para cambiar el ancho · doble clic: el de fábrica"
+          {...side.grip}
+        />
       </aside>
 
       <main className="content">
@@ -172,29 +378,7 @@ export function AppShell({
       </main>
 
       <nav className="bottomnav mob-only no-print" aria-label="Secciones">
-        <TabButton
-          label="Patrimonio"
-          on={current === 'Patrimonio'}
-          onClick={() => navigate(withMonth('/patrimonio'))}
-          icon={
-            <>
-              <path d="M3 17l6-6 4 4 8-8" />
-              <path d="M15 7h6v6" />
-            </>
-          }
-        />
-        <TabButton
-          label="Movimientos"
-          on={current === 'Movimientos'}
-          count={pending}
-          onClick={() => navigate(withMonth('/movimientos'))}
-          icon={
-            <>
-              <path d="M7 4v16M3 16l4 4 4-4" />
-              <path d="M17 20V4M13 8l4-4 4 4" />
-            </>
-          }
-        />
+        {mobileTabs.slice(0, 2).map(tabButton)}
         <button
           type="button"
           className="plus"
@@ -205,17 +389,7 @@ export function AppShell({
             <path d="M12 5v14M5 12h14" strokeLinecap="round" />
           </svg>
         </button>
-        <TabButton
-          label="Inversiones"
-          on={current === 'Inversiones'}
-          onClick={() => navigate(withMonth('/inversiones'))}
-          icon={
-            <>
-              <path d="M12 3a9 9 0 1 0 9 9h-9z" />
-              <path d="M15 3.5A9 9 0 0 1 20.5 9H15z" />
-            </>
-          }
-        />
+        {mobileTabs.slice(2).map(tabButton)}
         <TabButton
           label="Más"
           on={current === 'Más' || current === 'Ajustes'}
@@ -274,17 +448,7 @@ function TabButton({
       aria-current={on ? 'page' : undefined}
       onClick={onClick}
     >
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        {icon}
-      </svg>
+      <Icon>{icon}</Icon>
       {label}
       {count > 0 && (
         <span className="tab-count">
