@@ -3,6 +3,7 @@ import { api, errorMessage, type Account, type InvestmentImportResult } from '..
 import { notifyDataChanged } from '../events';
 import { formatDate, formatEur, formatShares } from '../format';
 import { operationLabel } from '../investmentLabels';
+import { useMoneyHidden } from '../privacy';
 
 /** "1 operación" · "3 operaciones" (el plural pierde la tilde). */
 function operations(count: number): string {
@@ -23,6 +24,7 @@ export function InvestmentImportCard({
   hasProducts: boolean;
   onImported: (message: string) => void;
 }) {
+  useMoneyHidden();
   const [accountId, setAccountId] = useState<number>(accounts[0]?.id ?? 0);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<InvestmentImportResult | null>(null);

@@ -4,6 +4,8 @@ import { notifyDataChanged } from '../events';
 import { formatEur, parseEsAmount, toEsAmount } from '../format';
 import { useDashboard } from '../hooks/useDashboard';
 import { Modal } from './Modal';
+import { useMoneyHidden } from '../privacy';
+import { Eye, MoneyScope } from './MoneyScope';
 
 const loadBudgets = (month?: string) => api.budgets(month);
 
@@ -13,8 +15,18 @@ const STATUS: Record<BudgetStatus, { label: string; text: string; bar: string }>
   over: { label: 'Superado', text: 'var(--bad)', bar: 'var(--bad)' },
 };
 
+/** Con su propio ojo para el dinero (R.6i) */
+export function BudgetsCard(props: { month?: string }) {
+  return (
+    <MoneyScope>
+      <BudgetsCardBody {...props} />
+    </MoneyScope>
+  );
+}
+
 /** Presupuestos del mes (DISENO 8.4): lo gastado frente a lo previsto en cada categoría. */
-export function BudgetsCard({ month }: { month?: string }) {
+function BudgetsCardBody({ month }: { month?: string }) {
+  useMoneyHidden();
   const { data, error } = useDashboard(loadBudgets, month);
   const [editing, setEditing] = useState(false);
 
@@ -23,7 +35,9 @@ export function BudgetsCard({ month }: { month?: string }) {
   return (
     <div className="card panel">
       <div className="between">
-        <h2>Presupuestos del mes</h2>
+        <h2 className="with-eye">
+          Presupuestos del mes <Eye />
+        </h2>
         {data && data.lines.length > 0 && (
           <button type="button" className="btn btn-sm" onClick={() => setEditing(true)}>
             {withBudget.length > 0 ? 'Editar' : 'Poner presupuestos'}
@@ -71,6 +85,7 @@ export function BudgetsCard({ month }: { month?: string }) {
 }
 
 function BudgetRow({ line }: { line: BudgetLine }) {
+  useMoneyHidden();
   const status = STATUS[line.status ?? 'ok'];
   const width = Math.min(line.percent ?? 0, 100);
   return (

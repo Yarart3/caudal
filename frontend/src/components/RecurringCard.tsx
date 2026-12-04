@@ -1,17 +1,31 @@
 import { api } from '../api';
 import { formatDate, formatEur } from '../format';
 import { useDashboard } from '../hooks/useDashboard';
+import { useMoneyHidden } from '../privacy';
+import { Eye, MoneyScope } from './MoneyScope';
 
 const loadRecurring = (month?: string) => api.recurring(month);
 
+/** Con su propio ojo para el dinero (R.6i) */
+export function RecurringCard(props: { month?: string }) {
+  return (
+    <MoneyScope>
+      <RecurringCardBody {...props} />
+    </MoneyScope>
+  );
+}
+
 /** Pagos recurrentes detectados en los extractos (DISENO 8.4): suscripciones, recibos, seguros… */
-export function RecurringCard({ month }: { month?: string }) {
+function RecurringCardBody({ month }: { month?: string }) {
+  useMoneyHidden();
   const { data, error } = useDashboard(loadRecurring, month);
 
   return (
     <div className="card panel">
       <div className="between">
-        <h2>Pagos recurrentes</h2>
+        <h2 className="with-eye">
+          Pagos recurrentes <Eye />
+        </h2>
         {data && data.items.length > 0 && (
           <span className="muted" style={{ fontSize: 13 }}>
             {formatEur(data.monthly_total)}/mes

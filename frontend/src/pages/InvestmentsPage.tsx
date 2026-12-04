@@ -20,6 +20,8 @@ import { FoldTitle } from '../components/FoldTitle';
 import { notifyDataChanged, onDataChanged } from '../events';
 import { formatDate, formatEur, formatMoment, formatPrice, formatShares } from '../format';
 import { kindLabel, operationLabel } from '../investmentLabels';
+import { useMoneyHidden } from '../privacy';
+import { Eye, MoneyScope } from '../components/MoneyScope';
 
 type Data = {
   accounts: Account[];
@@ -403,7 +405,23 @@ function ProductsCard({
 
 const FIRST_OPERATIONS = 10;
 
-function OperationsCard({ data, onOpen }: { data: Data; onOpen: (mode: OperationMode) => void }) {
+/** Con su propio ojo para el dinero (R.6i) */
+function OperationsCard(props: Parameters<typeof OperationsCardBody>[0]) {
+  return (
+    <MoneyScope>
+      <OperationsCardBody {...props} />
+    </MoneyScope>
+  );
+}
+
+function OperationsCardBody({
+  data,
+  onOpen,
+}: {
+  data: Data;
+  onOpen: (mode: OperationMode) => void;
+}) {
+  useMoneyHidden();
   const [showAll, setShowAll] = useState(false);
   const canAdd = data.products.length > 0;
   const shown = showAll ? data.operations : data.operations.slice(0, FIRST_OPERATIONS);
@@ -411,13 +429,16 @@ function OperationsCard({ data, onOpen }: { data: Data; onOpen: (mode: Operation
   return (
     <section className="card panel">
       <div className="between">
-        <FoldTitle
-          id="fold-operations"
-          title="Operaciones"
-          count={data.operations.length}
-          open={open}
-          onToggle={() => setOpen(!open)}
-        />
+        <span className="with-eye">
+          <FoldTitle
+            id="fold-operations"
+            title="Operaciones"
+            count={data.operations.length}
+            open={open}
+            onToggle={() => setOpen(!open)}
+          />
+          <Eye />
+        </span>
         <button
           type="button"
           className="btn btn-sm"

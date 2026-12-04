@@ -4,6 +4,7 @@ import { addMonths, formatEurRounded, monthName } from '../format';
 import { Donut, IncomeExpenseChart } from './Charts';
 import { Kpi } from './Kpi';
 import { MonthSelect } from './MonthSelect';
+import { Eye, Money, MoneyScope } from './MoneyScope';
 
 // Fuera del componente: useDashboard necesita una función estable
 const loadCashflow = (month?: string) => api.cashflow(month);
@@ -36,18 +37,18 @@ export function MovementsSummary({
       <section className="k4">
         <Kpi
           label="Dinero en cuentas"
-          value={formatEurRounded(data.cash_total)}
+          value={() => formatEurRounded(data.cash_total)}
           hint="Liquidez disponible"
         />
         <Kpi
           label="Ingresos del mes"
-          value={formatEurRounded(data.income)}
+          value={() => formatEurRounded(data.income)}
           hint={`Ingresos de ${monthName(data.month)}`}
           color="var(--good)"
         />
         <Kpi
           label="Gastos del mes"
-          value={formatEurRounded(data.expense)}
+          value={() => formatEurRounded(data.expense)}
           hint={
             change === null
               ? `Sin gastos en ${previous}`
@@ -58,36 +59,40 @@ export function MovementsSummary({
         <Kpi
           label="Tasa de ahorro"
           value={data.savings_rate === null ? '—' : `${data.savings_rate} %`}
-          hint={`Ahorrado: ${formatEurRounded(data.savings)}`}
+          hint={() => `Ahorrado: ${formatEurRounded(data.savings)}`}
         />
       </section>
       <section className="r2">
         <IncomeExpenseChart history={data.history} />
-        <div className="card panel">
-          <h2>Gasto por categoría</h2>
-          {data.by_category.length === 0 ? (
-            <p className="muted">Sin gastos en {monthName(data.month)}.</p>
-          ) : (
-            <Donut
-              label="Gasto por categoría"
-              slices={data.by_category.map((c) => ({
-                label: c.name,
-                amount: c.amount,
-                color: c.color,
-              }))}
-              center={
-                <>
-                  <span className="muted" style={{ fontSize: 12 }}>
-                    Total
-                  </span>
-                  <span className="num" style={{ fontWeight: 700, fontSize: 18 }}>
-                    {formatEurRounded(data.expense)}
-                  </span>
-                </>
-              }
-            />
-          )}
-        </div>
+        <MoneyScope>
+          <div className="card panel">
+            <h2 className="with-eye">
+              Gasto por categoría <Eye />
+            </h2>
+            {data.by_category.length === 0 ? (
+              <p className="muted">Sin gastos en {monthName(data.month)}.</p>
+            ) : (
+              <Donut
+                label="Gasto por categoría"
+                slices={data.by_category.map((c) => ({
+                  label: c.name,
+                  amount: c.amount,
+                  color: c.color,
+                }))}
+                center={
+                  <>
+                    <span className="muted" style={{ fontSize: 12 }}>
+                      Total
+                    </span>
+                    <span className="num" style={{ fontWeight: 700, fontSize: 18 }}>
+                      <Money>{() => formatEurRounded(data.expense)}</Money>
+                    </span>
+                  </>
+                }
+              />
+            )}
+          </div>
+        </MoneyScope>
       </section>
     </>
   );

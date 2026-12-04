@@ -1,6 +1,7 @@
 import { api, type AlertLevel } from '../api';
-import { maskMoneyText } from '../privacy';
 import { useDashboard } from '../hooks/useDashboard';
+import { maskMoneyText, useMoneyHidden } from '../privacy';
+import { Eye, MoneyScope } from './MoneyScope';
 
 const loadAlerts = (month?: string) => api.alerts(month);
 
@@ -11,13 +12,25 @@ const COLORS: Record<AlertLevel, { background: string; color: string }> = {
   info: { background: 'var(--info-bg)', color: 'var(--info)' },
 };
 
+/** Con su propio ojo para el dinero (R.6i) */
+export function AlertsCard(props: { month?: string }) {
+  return (
+    <MoneyScope>
+      <AlertsCardBody {...props} />
+    </MoneyScope>
+  );
+}
+
 /** Avisos del mes (DISENO 9.5): presupuestos superados, gasto alto, cambios y recurrentes. */
-export function AlertsCard({ month }: { month?: string }) {
+function AlertsCardBody({ month }: { month?: string }) {
+  useMoneyHidden();
   const { data, error } = useDashboard(loadAlerts, month);
 
   return (
     <div className="card panel">
-      <h2>Avisos</h2>
+      <h2 className="with-eye">
+        Avisos <Eye />
+      </h2>
       {error && (
         <p className="err" role="alert">
           {error}

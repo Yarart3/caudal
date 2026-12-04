@@ -1,22 +1,36 @@
 import { api } from '../api';
 import { formatDate, formatEur, formatMonth, formatMonthShort } from '../format';
 import { useDashboard } from '../hooks/useDashboard';
+import { useMoneyHidden } from '../privacy';
+import { Eye, MoneyScope } from './MoneyScope';
 
 const loadForecast = (month?: string) => api.forecast(month);
 const TOP_CATEGORIES = 5;
+
+/** Con su propio ojo para el dinero (R.6i) */
+export function ForecastCard(props: { month?: string }) {
+  return (
+    <MoneyScope>
+      <ForecastCardBody {...props} />
+    </MoneyScope>
+  );
+}
 
 /**
  * Previsión del gasto del mes siguiente al elegido (Fase 5): los recurrentes que tocan ese mes
  * más la media del resto del gasto de los últimos 3 meses con movimientos.
  */
-export function ForecastCard({ month }: { month?: string }) {
+function ForecastCardBody({ month }: { month?: string }) {
+  useMoneyHidden();
   const { data, error } = useDashboard(loadForecast, month);
   const top = data?.categories.slice(0, TOP_CATEGORIES) ?? [];
 
   return (
     <div className="card panel">
       <div className="between">
-        <h2>Previsión de gasto</h2>
+        <h2 className="with-eye">
+          Previsión de gasto <Eye />
+        </h2>
         {data && data.based_on.length > 0 && (
           <span className="muted" style={{ fontSize: 13 }}>
             {formatMonth(data.month)}

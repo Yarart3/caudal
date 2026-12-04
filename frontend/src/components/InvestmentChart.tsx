@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState, type PointerEvent, type ReactNode } from 
 import { api, errorMessage, type Account, type ChartRange, type InvestmentChart } from '../api';
 import { onDataChanged } from '../events';
 import { formatDate, formatEur, formatPercent, formatSigned } from '../format';
+import { useMoneyHidden } from '../privacy';
+import { Eye, MoneyScope } from './MoneyScope';
 
 /**
  * Gráfico de Inversiones (R.6g): lo ganado o perdido en un periodo, con selector de cuenta y de
@@ -49,7 +51,16 @@ const W = 600;
 const H = 200;
 const PAD = 8;
 
-export function InvestmentChartCard({
+/** Con su propio ojo para el dinero (R.6i) */
+export function InvestmentChartCard(props: Parameters<typeof InvestmentChartCardBody>[0]) {
+  return (
+    <MoneyScope>
+      <InvestmentChartCardBody {...props} />
+    </MoneyScope>
+  );
+}
+
+function InvestmentChartCardBody({
   accounts,
   longTerm,
   children,
@@ -59,6 +70,7 @@ export function InvestmentChartCard({
   /** Lo que va debajo del gráfico para la cuenta elegida (las posiciones, R.6h) */
   children?: (accountId: number | null) => ReactNode;
 }) {
+  useMoneyHidden();
   const [choice, setChoice] = useState<Choice>(loadChoice);
   // Si la cuenta guardada ya no existe, «Todas»
   const account = accounts.some((a) => a.id === choice.account) ? choice.account : null;
@@ -113,9 +125,12 @@ export function InvestmentChartCard({
     <section className="card panel inv-chart">
       <div className="between" style={{ alignItems: 'flex-start' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <strong className="num" style={{ fontSize: 30 }} aria-live="polite">
-            {!data ? '…' : value === undefined ? '—' : formatEur(value)}
-          </strong>
+          <span className="with-eye">
+            <strong className="num" style={{ fontSize: 30 }} aria-live="polite">
+              {!data ? '…' : value === undefined ? '—' : formatEur(value)}
+            </strong>
+            <Eye />
+          </span>
           {data && last && (
             <span
               className="tnum"

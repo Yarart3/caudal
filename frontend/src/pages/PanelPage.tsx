@@ -9,6 +9,7 @@ import { MonthSelect } from '../components/MonthSelect';
 import { formatEurRounded, formatSignedRounded, monthName } from '../format';
 import { useDashboard } from '../hooks/useDashboard';
 import { useMonthParam } from '../hooks/useMonthParam';
+import { Eye, MoneyScope } from '../components/MoneyScope';
 
 const loadNetWorth = (month?: string) => api.netWorth(month);
 
@@ -57,19 +58,19 @@ export function PanelPage() {
           <section className="k4">
             <Kpi
               label="Patrimonio neto"
-              value={formatEurRounded(data.net_worth)}
+              value={() => formatEurRounded(data.net_worth)}
               hint="Todo lo que tienes, sumado"
             />
             <Kpi
               label="Liquidez"
-              value={formatEurRounded(data.liquidity)}
+              value={() => formatEurRounded(data.liquidity)}
               hint={liquidityHint(data)}
               color="var(--good)"
             />
             <Kpi
               label="Inversiones"
-              value={formatEurRounded(data.investments)}
-              hint={
+              value={() => formatEurRounded(data.investments)}
+              hint={() =>
                 Number(data.investments) > 0
                   ? `${formatSignedRounded(data.investments_gain)} de plusvalía`
                   : 'Sin inversiones todavía'
@@ -78,7 +79,7 @@ export function PanelPage() {
             />
             <Kpi
               label="Ahorro este mes"
-              value={formatSignedRounded(data.savings)}
+              value={() => formatSignedRounded(data.savings)}
               hint={`Ingresos − gastos de ${monthName(data.month)}`}
               color={Number(data.savings) >= 0 ? 'var(--good)' : 'var(--bad)'}
             />
@@ -90,10 +91,14 @@ export function PanelPage() {
           </section>
 
           <section className="r2e">
-            <div className="card panel">
-              <h2>Reparto por tipo</h2>
-              <TypeDonut data={data} />
-            </div>
+            <MoneyScope>
+              <div className="card panel">
+                <h2 className="with-eye">
+                  Reparto por tipo <Eye />
+                </h2>
+                <TypeDonut data={data} />
+              </div>
+            </MoneyScope>
             <GoalCard month={month} />
           </section>
         </>

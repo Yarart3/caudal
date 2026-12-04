@@ -15,6 +15,8 @@ import { kindLabel } from '../investmentLabels';
 import { FoldTitle } from './FoldTitle';
 import { InvestmentChartCard } from './InvestmentChart';
 import { Kpi } from './Kpi';
+import { useMoneyHidden } from '../privacy';
+import { Eye, MoneyScope } from './MoneyScope';
 
 const GOOD = 'var(--good)';
 const WARN = 'var(--warn)';
@@ -67,13 +69,13 @@ export function PortfolioOverview({
       <section className="k4">
         <Kpi
           label="Valor de las inversiones"
-          value={formatEurRounded(s.value)}
-          hint={`Invertido: ${formatEurRounded(s.cost)}`}
+          value={() => formatEurRounded(s.value)}
+          hint={() => `Invertido: ${formatEurRounded(s.cost)}`}
           color="var(--inv)"
         />
         <Kpi
           label="Plusvalía"
-          value={formatSignedRounded(s.gain)}
+          value={() => formatSignedRounded(s.gain)}
           hint={
             s.gain_pct === null
               ? 'De lo que aún tienes'
@@ -88,7 +90,7 @@ export function PortfolioOverview({
         />
         <Kpi
           label="Aportado en 12 meses"
-          value={formatEurRounded(s.contributed_12m)}
+          value={() => formatEurRounded(s.contributed_12m)}
           hint={s.streak > 0 ? `Racha: ${months(s.streak)}` : 'Compras menos ventas'}
         />
       </section>
@@ -127,11 +129,20 @@ export function PortfolioOverview({
   );
 }
 
+/** Con su propio ojo para el dinero (R.6i) */
+function PositionsCard(props: Parameters<typeof PositionsCardBody>[0]) {
+  return (
+    <MoneyScope>
+      <PositionsCardBody {...props} />
+    </MoneyScope>
+  );
+}
+
 /**
  * Posiciones de la cuenta elegida en el gráfico (R.6h), dentro de su misma tarjeta: plegable y
  * con el orden compartido. Con «Todas las cuentas», todas juntas y con la columna del broker.
  */
-function PositionsCard({
+function PositionsCardBody({
   id,
   title,
   positions,
@@ -150,6 +161,7 @@ function PositionsCard({
   onSort: (next: PositionSort) => void;
   onAdd: () => void;
 }) {
+  useMoneyHidden();
   const [open, setOpen] = useState(false);
   const items = sortPositions(positions.items, sort);
 
@@ -184,13 +196,16 @@ function PositionsCard({
   return (
     <div className="chart-positions">
       <div className="between">
-        <FoldTitle
-          id={`fold-positions-${id}`}
-          title={title}
-          count={positions.items.length}
-          open={open}
-          onToggle={() => setOpen(!open)}
-        />
+        <span className="with-eye">
+          <FoldTitle
+            id={`fold-positions-${id}`}
+            title={title}
+            count={positions.items.length}
+            open={open}
+            onToggle={() => setOpen(!open)}
+          />
+          <Eye />
+        </span>
         <button type="button" className="btn btn-sm" style={{ minHeight: 40 }} onClick={onAdd}>
           + Añadir compra / venta
         </button>
@@ -319,6 +334,7 @@ function sortPositions(items: Position[], { key, dir }: PositionSort): Position[
 }
 
 function PositionRow({ p, asOf, showBroker }: { p: Position; asOf: string; showBroker: boolean }) {
+  useMoneyHidden();
   const manual = p.price === null && p.value !== null;
   const tag = p.stale
     ? TAGS.stale
@@ -392,13 +408,25 @@ function PositionRow({ p, asOf, showBroker }: { p: Position; asOf: string; showB
   );
 }
 
-function ContributionsCard({ summary }: { summary: InvestmentSummary }) {
+/** Con su propio ojo para el dinero (R.6i) */
+function ContributionsCard(props: { summary: InvestmentSummary }) {
+  return (
+    <MoneyScope>
+      <ContributionsCardBody {...props} />
+    </MoneyScope>
+  );
+}
+
+function ContributionsCardBody({ summary }: { summary: InvestmentSummary }) {
+  useMoneyHidden();
   const items = summary.contributions;
   const max = Math.max(...items.map((m) => Number(m.amount)), 0);
   return (
     <div className="card panel">
       <div className="between">
-        <h2>Aportaciones</h2>
+        <h2 className="with-eye">
+          Aportaciones <Eye />
+        </h2>
         <span className="muted" style={{ fontSize: 13 }}>
           {formatEurRounded(summary.contributed_12m)} en 12 meses
         </span>
@@ -467,7 +495,17 @@ function YearReturnsCard({ summary }: { summary: InvestmentSummary }) {
   );
 }
 
-function CostsCard({ summary }: { summary: InvestmentSummary }) {
+/** Con su propio ojo para el dinero (R.6i) */
+function CostsCard(props: { summary: InvestmentSummary }) {
+  return (
+    <MoneyScope>
+      <CostsCardBody {...props} />
+    </MoneyScope>
+  );
+}
+
+function CostsCardBody({ summary }: { summary: InvestmentSummary }) {
+  useMoneyHidden();
   const rows: [string, string, string?][] = [
     [
       'Peor caída',
@@ -485,7 +523,9 @@ function CostsCard({ summary }: { summary: InvestmentSummary }) {
   ];
   return (
     <div className="card panel" style={{ gap: 10 }}>
-      <h2>Riesgo y costes</h2>
+      <h2 className="with-eye">
+        Riesgo y costes <Eye />
+      </h2>
       {rows.map(([label, value, help]) => (
         <div className="list-row" key={label} title={help}>
           <span>{label}</span>

@@ -12,6 +12,7 @@ import { AppShell } from '../AppShell';
 import { ImportHistoryCard } from '../components/ImportHistoryCard';
 import { notifyDataChanged } from '../events';
 import { formatDate, formatEur, parseEsAmount, todayIso } from '../format';
+import { useMoneyHidden } from '../privacy';
 
 const BANKS = { imagin: 'imagin', wise: 'Wise' } as const;
 type Bank = keyof typeof BANKS;
@@ -221,6 +222,7 @@ function ImportSummary({
   last: LastImport;
   onAddManually: (error: RowError) => void;
 }) {
+  useMoneyHidden();
   const { data } = last;
   const navigate = useNavigate();
   const newShare = data.read === 0 ? 0 : Math.round((data.new / data.read) * 100);
@@ -395,6 +397,7 @@ function NewAccountForm({
 // ---------- Añadir movimiento manual ----------
 
 function ManualCard({ accounts, pending }: { accounts: Account[]; pending: Pending | null }) {
+  useMoneyHidden();
   const [kind, setKind] = useState<'expense' | 'income'>('expense');
   const [description, setDescription] = useState('');
   const [date, setDate] = useState(todayIso());

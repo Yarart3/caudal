@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import type { AccountBalance, CashflowMonth, NetWorthMonth } from '../api';
 import { formatEur, formatEurRounded, formatMonth, formatMonthShort } from '../format';
+import { useMoneyHidden } from '../privacy';
+import { Eye, MoneyScope } from './MoneyScope';
 
 // Gráficos en CSS, como la maqueta (DISENO §2 y §10): una barra es un div con la altura
 // proporcional al máximo y el donut es un conic-gradient. Los importes llegan como texto y solo
@@ -26,14 +28,26 @@ function Legend({ items }: { items: { label: string; color: string }[] }) {
   );
 }
 
+/** Con su propio ojo para el dinero (R.6i) */
+export function IncomeExpenseChart(props: { history: CashflowMonth[] }) {
+  return (
+    <MoneyScope>
+      <IncomeExpenseChartBody {...props} />
+    </MoneyScope>
+  );
+}
+
 /** Ingresos vs gastos, 12 meses (pestaña Movimientos). El último es el mes elegido. */
-export function IncomeExpenseChart({ history }: { history: CashflowMonth[] }) {
+function IncomeExpenseChartBody({ history }: { history: CashflowMonth[] }) {
+  useMoneyHidden();
   const max = Math.max(...history.flatMap((m) => [toNumber(m.income), toNumber(m.expense)]), 0);
   const last = history.length - 1;
   return (
     <div className="card panel">
       <div className="between">
-        <h2>Ingresos vs gastos · 12 meses</h2>
+        <h2 className="with-eye">
+          Ingresos vs gastos · 12 meses <Eye />
+        </h2>
         <Legend
           items={[
             { label: 'Ingresos', color: 'var(--accent)' },
@@ -72,15 +86,27 @@ export function IncomeExpenseChart({ history }: { history: CashflowMonth[] }) {
   );
 }
 
+/** Con su propio ojo para el dinero (R.6i) */
+export function NetWorthChart(props: { history: NetWorthMonth[] }) {
+  return (
+    <MoneyScope>
+      <NetWorthChartBody {...props} />
+    </MoneyScope>
+  );
+}
+
 /** Evolución del patrimonio, 12 meses: barras apiladas inversiones + liquidez. */
-export function NetWorthChart({ history }: { history: NetWorthMonth[] }) {
+function NetWorthChartBody({ history }: { history: NetWorthMonth[] }) {
+  useMoneyHidden();
   const totals = history.map((m) => toNumber(m.investments) + toNumber(m.liquidity));
   const max = Math.max(...totals, 0);
   const last = history.length - 1;
   return (
     <div className="card panel">
       <div className="between">
-        <h2>Evolución del patrimonio · 12 meses</h2>
+        <h2 className="with-eye">
+          Evolución del patrimonio · 12 meses <Eye />
+        </h2>
         <Legend
           items={[
             { label: 'Inversiones', color: 'var(--inv)' },
@@ -139,6 +165,7 @@ export function Donut({
   size?: number;
   center?: ReactNode;
 }) {
+  useMoneyHidden();
   const values = slices.map((s) => toNumber(s.amount));
   const total = values.reduce((a, b) => a + b, 0);
   let start = 0;
@@ -194,14 +221,26 @@ function entityKind(a: AccountBalance): string {
   return LIQUIDITY_LABEL[a.liquidity_type];
 }
 
+/** Con su propio ojo para el dinero (R.6i) */
+export function EntityBars(props: { accounts: AccountBalance[] }) {
+  return (
+    <MoneyScope>
+      <EntityBarsBody {...props} />
+    </MoneyScope>
+  );
+}
+
 /** Patrimonio por entidad (cada cuenta): azul lo invertido y verde la liquidez, como la maqueta. */
-export function EntityBars({ accounts }: { accounts: AccountBalance[] }) {
+function EntityBarsBody({ accounts }: { accounts: AccountBalance[] }) {
+  useMoneyHidden();
   const sorted = [...accounts].sort((a, b) => entityTotal(b) - entityTotal(a));
   const max = Math.max(...sorted.map(entityTotal), 0);
   const width = (amount: string) => `${max > 0 ? ((toNumber(amount) / max) * 100).toFixed(1) : 0}%`;
   return (
     <div className="card panel">
-      <h2>Patrimonio por entidad</h2>
+      <h2 className="with-eye">
+        Patrimonio por entidad <Eye />
+      </h2>
       {sorted.length === 0 ? (
         <p className="muted">Todavía no tienes cuentas.</p>
       ) : (

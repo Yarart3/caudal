@@ -4,7 +4,7 @@ Aquí se apunta qué se hace en cada fase. El formato está en `CLAUDE.md` (secc
 
 ## [Sin publicar] · Fase R, R.6i: dinero oculto (2026-12-04)
 ### Añadido
-- Todas las cantidades de dinero y las participaciones salen ocultas («••• €») por defecto, en todas las pestañas; el **ojo** de la cabecera (también en el móvil) las enseña u oculta. Al recargar, al cerrar sesión o al volver a entrar, vuelven a ocultarse. Los porcentajes y la forma de los gráficos se siguen viendo.
+- Todas las cantidades de dinero y las participaciones salen ocultas («••• €») por defecto. Cada indicador, gráfico y tarjeta con dinero tiene **su propio ojo** al lado del título, que destapa solo esa tarjeta. Al recargar o volver a entrar, vuelven a ocultarse. Los porcentajes y la forma de los gráficos se siguen viendo.
 
 ## [Sin publicar] · Fase R, R.6h: posiciones por cuenta (2026-12-04)
 ### Cambiado

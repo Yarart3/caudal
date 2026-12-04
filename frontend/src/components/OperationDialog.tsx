@@ -12,6 +12,7 @@ import { notifyDataChanged } from '../events';
 import { formatShares, parseEsAmount, parseEsShares, toEsAmount, todayIso } from '../format';
 import { OPERATION_KINDS, operationLabel } from '../investmentLabels';
 import { Modal } from './Modal';
+import { useMoneyHidden } from '../privacy';
 
 export type OperationMode = { kind: 'new' } | { kind: 'edit' | 'duplicate'; op: Operation };
 
@@ -32,6 +33,7 @@ export function OperationDialog({
   onClose: () => void;
   onFinished: (message: string) => void;
 }) {
+  useMoneyHidden();
   const source = mode.kind === 'new' ? null : mode.op;
   const editing = mode.kind === 'edit';
   const [kind, setKind] = useState<OperationKind>(source?.kind ?? 'buy');

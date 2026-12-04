@@ -4,12 +4,24 @@ import { notifyDataChanged } from '../events';
 import { formatEurRounded, parseEsAmount, toEsAmount } from '../format';
 import { useDashboard } from '../hooks/useDashboard';
 import { Modal } from './Modal';
+import { useMoneyHidden } from '../privacy';
+import { Eye, MoneyScope } from './MoneyScope';
 
 const loadGoal = (month?: string) => api.goal(month);
 const DEFAULT_NAME = 'Objetivo de patrimonio';
 
+/** Con su propio ojo para el dinero (R.6i) */
+export function GoalCard(props: { month?: string }) {
+  return (
+    <MoneyScope>
+      <GoalCardBody {...props} />
+    </MoneyScope>
+  );
+}
+
 /** Objetivo de patrimonio (DISENO 8.4): meta, progreso e hitos. Uno por usuario. */
-export function GoalCard({ month }: { month?: string }) {
+function GoalCardBody({ month }: { month?: string }) {
+  useMoneyHidden();
   const { data, error } = useDashboard(loadGoal, month);
   const [editing, setEditing] = useState(false);
 
@@ -43,7 +55,9 @@ export function GoalCard({ month }: { month?: string }) {
       {data && data.target_amount !== null && (
         <>
           <div className="between">
-            <h2>{data.name}</h2>
+            <h2 className="with-eye">
+              {data.name} <Eye />
+            </h2>
             <span className="muted" style={{ fontSize: 13 }}>
               Meta:{' '}
               <strong style={{ color: 'var(--ink)' }}>

@@ -8,6 +8,7 @@ import { CategorySelect } from '../components/CategorySelect';
 import { notifyDataChanged, onDataChanged } from '../events';
 import { formatDate, formatSigned } from '../format';
 import { useLookups } from '../hooks/useLookups';
+import { Eye, Money, MoneyScope } from '../components/MoneyScope';
 
 const LIMIT = 200;
 
@@ -103,123 +104,129 @@ export function ReviewPage() {
         </p>
       )}
 
-      <section className="card panel">
-        <div className="between">
-          <h2>Por revisar</h2>
-          <span className="muted" style={{ fontSize: 13 }}>
-            {items === null
-              ? 'Cargando…'
-              : `${total} ${total === 1 ? 'movimiento' : 'movimientos'}`}
-          </span>
-        </div>
-        <p className="muted" style={{ fontSize: 14 }}>
-          Ninguna regla sabe a qué categoría van. Elige una: si creas la regla, los siguientes con
-          el mismo concepto se categorizarán solos. Si se parece a algo que ya has categorizado,
-          verás una sugerencia que puedes aceptar con un clic.
-        </p>
-
-        {items !== null && items.length === 0 && !asking && (
-          <div className="result">
-            <strong>Todo está categorizado.</strong>
-            <span>
-              Cuando importes otro extracto, lo que no encaje con tus reglas aparecerá aquí.
+      <MoneyScope>
+        <section className="card panel">
+          <div className="between">
+            <h2 className="with-eye">
+              Por revisar <Eye />
+            </h2>
+            <span className="muted" style={{ fontSize: 13 }}>
+              {items === null
+                ? 'Cargando…'
+                : `${total} ${total === 1 ? 'movimiento' : 'movimientos'}`}
             </span>
           </div>
-        )}
+          <p className="muted" style={{ fontSize: 14 }}>
+            Ninguna regla sabe a qué categoría van. Elige una: si creas la regla, los siguientes con
+            el mismo concepto se categorizarán solos. Si se parece a algo que ya has categorizado,
+            verás una sugerencia que puedes aceptar con un clic.
+          </p>
 
-        {items !== null && items.length > 0 && (
-          <ul className="review-list">
-            {items.map((tx) => {
-              const isAsking = asking?.tx.id === tx.id;
-              const suggestion = suggestions.get(tx.id);
-              const suggested = suggestion ? categoryName(suggestion.category_id) : '';
-              return (
-                <li key={tx.id} className="review-item">
-                  <div className="between" style={{ alignItems: 'flex-start' }}>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-                      <strong style={{ overflowWrap: 'anywhere' }}>{tx.description}</strong>
-                      <span className="muted" style={{ fontSize: 13 }}>
-                        {formatDate(tx.date)} · {accountName(tx.account_id)}
-                      </span>
+          {items !== null && items.length === 0 && !asking && (
+            <div className="result">
+              <strong>Todo está categorizado.</strong>
+              <span>
+                Cuando importes otro extracto, lo que no encaje con tus reglas aparecerá aquí.
+              </span>
+            </div>
+          )}
+
+          {items !== null && items.length > 0 && (
+            <ul className="review-list">
+              {items.map((tx) => {
+                const isAsking = asking?.tx.id === tx.id;
+                const suggestion = suggestions.get(tx.id);
+                const suggested = suggestion ? categoryName(suggestion.category_id) : '';
+                return (
+                  <li key={tx.id} className="review-item">
+                    <div className="between" style={{ alignItems: 'flex-start' }}>
+                      <div
+                        style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}
+                      >
+                        <strong style={{ overflowWrap: 'anywhere' }}>{tx.description}</strong>
+                        <span className="muted" style={{ fontSize: 13 }}>
+                          {formatDate(tx.date)} · {accountName(tx.account_id)}
+                        </span>
+                      </div>
+                      <strong
+                        className="tnum"
+                        style={{
+                          whiteSpace: 'nowrap',
+                          color: Number(tx.amount) > 0 ? 'var(--good)' : 'var(--ink)',
+                        }}
+                      >
+                        <Money>{() => formatSigned(tx.amount)}</Money>
+                      </strong>
                     </div>
-                    <strong
-                      className="tnum"
-                      style={{
-                        whiteSpace: 'nowrap',
-                        color: Number(tx.amount) > 0 ? 'var(--good)' : 'var(--ink)',
-                      }}
-                    >
-                      {formatSigned(tx.amount)}
-                    </strong>
-                  </div>
 
-                  {isAsking && asking ? (
-                    <ApplyAlways
-                      description={tx.description}
-                      categoryId={asking.categoryId}
-                      categoryName={categoryName(asking.categoryId)}
-                      onDone={(result) => {
-                        setAsking(null);
-                        setMessage(
-                          appliedMessage(result) ??
-                            `«${tx.description}» → ${categoryName(asking.categoryId)}`,
-                        );
-                        notifyDataChanged(); // recarga la lista y el contador
-                      }}
-                    />
-                  ) : (
-                    <>
-                      {suggestion && suggested && (
-                        <div className="suggestion">
-                          <span>
-                            Parece <strong>{suggested}</strong>{' '}
-                            <span style={{ opacity: 0.8 }}>
-                              ({suggestion.confidence} %, por lo que ya has categorizado)
+                    {isAsking && asking ? (
+                      <ApplyAlways
+                        description={tx.description}
+                        categoryId={asking.categoryId}
+                        categoryName={categoryName(asking.categoryId)}
+                        onDone={(result) => {
+                          setAsking(null);
+                          setMessage(
+                            appliedMessage(result) ??
+                              `«${tx.description}» → ${categoryName(asking.categoryId)}`,
+                          );
+                          notifyDataChanged(); // recarga la lista y el contador
+                        }}
+                      />
+                    ) : (
+                      <>
+                        {suggestion && suggested && (
+                          <div className="suggestion">
+                            <span>
+                              Parece <strong>{suggested}</strong>{' '}
+                              <span style={{ opacity: 0.8 }}>
+                                ({suggestion.confidence} %, por lo que ya has categorizado)
+                              </span>
                             </span>
-                          </span>
+                            <button
+                              type="button"
+                              className="btn btn-sm"
+                              onClick={() => void setCategory(tx, suggestion.category_id)}
+                              disabled={busyId !== null || asking !== null}
+                            >
+                              Sí, es {suggested}
+                            </button>
+                          </div>
+                        )}
+                        <div className="row" style={{ flexWrap: 'wrap' }}>
+                          <div className="field" style={{ flex: '1 1 220px' }}>
+                            <CategorySelect
+                              ariaLabel={`Categoría de ${tx.description}`}
+                              categories={lookups?.categories ?? []}
+                              value={null}
+                              onChange={(categoryId) => void setCategory(tx, categoryId)}
+                              emptyLabel="Elige la categoría…"
+                              disabled={busyId !== null || asking !== null || !lookups}
+                            />
+                          </div>
                           <button
                             type="button"
                             className="btn btn-sm"
-                            onClick={() => void setCategory(tx, suggestion.category_id)}
+                            onClick={() => void markInternal(tx)}
                             disabled={busyId !== null || asking !== null}
                           >
-                            Sí, es {suggested}
+                            Es un traspaso entre mis cuentas
                           </button>
                         </div>
-                      )}
-                      <div className="row" style={{ flexWrap: 'wrap' }}>
-                        <div className="field" style={{ flex: '1 1 220px' }}>
-                          <CategorySelect
-                            ariaLabel={`Categoría de ${tx.description}`}
-                            categories={lookups?.categories ?? []}
-                            value={null}
-                            onChange={(categoryId) => void setCategory(tx, categoryId)}
-                            emptyLabel="Elige la categoría…"
-                            disabled={busyId !== null || asking !== null || !lookups}
-                          />
-                        </div>
-                        <button
-                          type="button"
-                          className="btn btn-sm"
-                          onClick={() => void markInternal(tx)}
-                          disabled={busyId !== null || asking !== null}
-                        >
-                          Es un traspaso entre mis cuentas
-                        </button>
-                      </div>
-                    </>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        {total > LIMIT && (
-          <p className="muted" style={{ fontSize: 13 }}>
-            Se ven los {LIMIT} más recientes. Al ir revisándolos aparecerán los siguientes.
-          </p>
-        )}
-      </section>
+                      </>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {total > LIMIT && (
+            <p className="muted" style={{ fontSize: 13 }}>
+              Se ven los {LIMIT} más recientes. Al ir revisándolos aparecerán los siguientes.
+            </p>
+          )}
+        </section>
+      </MoneyScope>
     </AppShell>
   );
 }
