@@ -2,6 +2,14 @@
 
 Aquí se apunta qué se hace en cada fase. El formato está en `CLAUDE.md` (sección 9).
 
+## [Sin publicar] · Fase R, R.6m: pantallas configurables (2026-12-04)
+### Añadido
+- **Ajustes → Pantallas:** para Patrimonio, Movimientos e Inversiones, qué indicadores y tarjetas se ven (casilla) y en qué orden (▲▼), y «Volver al orden de fábrica». Se guarda al momento en el servidor, por usuario: vale en el móvil y en el ordenador.
+- Vuelven a la app, ocultas por defecto, las tarjetas que se habían quitado: tasa de ahorro, «¿Y si todo fuera a un indexado?», dividendos y ganancias por año (con su ojo). Presupuestos, avisos y previsión pasan a estar ocultos por defecto.
+- `GET/PUT /api/layout` y migración 0013 (`users.layout`). 4 tests nuevos (815), con el de aislamiento.
+### Cambiado
+- Las tarjetas de las tres pestañas se pintan en una rejilla común con el ancho de cada una (`layout.ts`, `Blocks.tsx`).
+
 ## [Sin publicar] · Fase R, R.6l: pagos recurrentes arriba (2026-12-04)
 ### Cambiado
 - «Pagos recurrentes» pasa a la fila de indicadores de Movimientos, en el sitio de «Tasa de ahorro» (que se quita): el total al mes en grande y la lista debajo, con una barra para deslizar si hay muchos. Pasando el ratón por un pago se ven su categoría, cuenta, frecuencia y próximo cargo. Sigue al banco elegido arriba.

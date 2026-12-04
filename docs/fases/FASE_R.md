@@ -60,6 +60,7 @@ Este documento explica qué se ha hecho, cómo y por qué. Se irá completando h
 | R.6j | Corregido: el extracto real de Wise daba «No se encuentra la columna Fecha» (declara su hoja como A1:A1) | `read wise statements that declare a wrong sheet size (phase R, step R.6j)` | ✅ |
 | R.6k | Se recuerda cada ojo; pestañas de banco en Movimientos («Todo» y cada banco) | `remember the eyes and add bank tabs to movements (phase R, step R.6k)` | ✅ |
 | R.6l | «Pagos recurrentes» en el sitio de «Tasa de ahorro», con lista deslizable y por banco | `move recurring payments into the kpi row (phase R, step R.6l)` | ✅ |
+| R.6m | Ajustes → Pantallas: elegir qué tarjetas salen en cada pestaña y su orden; lo quitado en la R.6 vuelve, oculto | `let each user choose and order the cards of each screen (phase R, step R.6m)` | ✅ |
 | R.7a | Servidor en casa: `docker-compose.server.yml` y `scripts/linux/` (actualizar, restaurar, restablecer, estado) | `add home server compose file and linux scripts (phase R, step R.7a)` · `check backup folders with sudo and show cloud upload in server status (phase R, step R.7a)` | ✅ |
 | R.7b | Restaurar sobre una base vacía (servidor recién montado) sin copia previa | `skip the backup before restoring onto an empty database (phase R, step R.7b)` | ✅ |
 | R.7c | Documentación del servidor en casa | `docs: record home server and tailscale access (phase R, step R.7c)` | ✅ |

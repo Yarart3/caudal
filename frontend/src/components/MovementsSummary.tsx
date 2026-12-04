@@ -1,23 +1,30 @@
-import { useCallback } from 'react';
+import { useCallback, type ReactNode } from 'react';
 import { api } from '../api';
 import { useDashboard } from '../hooks/useDashboard';
 import { addMonths, formatEurRounded, monthName } from '../format';
+import { Blocks } from './Blocks';
 import { Donut, IncomeExpenseChart } from './Charts';
 import { Kpi } from './Kpi';
 import { RecurringCard } from './RecurringCard';
 import { MonthSelect } from './MonthSelect';
 import { Eye, Money, MoneyScope } from './MoneyScope';
 
-/** Parte de arriba de Movimientos: 4 indicadores, ingresos vs gastos y gasto por categoría.
- * Sin transferencias internas (DISENO 9.1). Con `accountId`, solo esa cuenta (R.6k). */
+/**
+ * Movimientos: el mes y todas las tarjetas, en el orden de Ajustes → Pantallas (R.6m). Las
+ * del resumen salen de aquí (indicadores, ingresos vs gastos, gasto por categoría; sin
+ * transferencias internas, DISENO 9.1; con `accountId`, solo esa cuenta, R.6k); las demás
+ * (presupuestos, lista…) las da la página en `others`.
+ */
 export function MovementsSummary({
   month,
   onMonth,
   accountId,
+  others,
 }: {
   month?: string;
   onMonth: (month: string) => void;
   accountId: number | null;
+  others: Partial<Record<string, ReactNode>>;
 }) {
   // useDashboard necesita una función estable: cambia solo al cambiar de cuenta
   const load = useCallback((m?: string) => api.cashflow(m, accountId), [accountId]);
@@ -37,62 +44,79 @@ export function MovementsSummary({
   return (
     <>
       <MonthSelect month={data.month} onChange={onMonth} />
-      <section className="k4">
-        <Kpi
-          label="Dinero en cuentas"
-          value={() => formatEurRounded(data.cash_total)}
-          hint="Liquidez disponible"
-        />
-        <Kpi
-          label="Ingresos del mes"
-          value={() => formatEurRounded(data.income)}
-          hint={`Ingresos de ${monthName(data.month)}`}
-          color="var(--good)"
-        />
-        <Kpi
-          label="Gastos del mes"
-          value={() => formatEurRounded(data.expense)}
-          hint={
-            change === null
-              ? `Sin gastos en ${previous}`
-              : `${change > 0 ? '+' : ''}${change} % vs ${previous}`
-          }
-          color="var(--exp-text)"
-        />
-        <RecurringCard month={data.month} accountId={accountId} />
-      </section>
-      <section className="r2">
-        <IncomeExpenseChart history={data.history} />
-        <MoneyScope id="gasto-por-categoria">
-          <div className="card panel">
-            <h2 className="with-eye">
-              Gasto por categoría <Eye />
-            </h2>
-            {data.by_category.length === 0 ? (
-              <p className="muted">Sin gastos en {monthName(data.month)}.</p>
-            ) : (
-              <Donut
-                label="Gasto por categoría"
-                slices={data.by_category.map((c) => ({
-                  label: c.name,
-                  amount: c.amount,
-                  color: c.color,
-                }))}
-                center={
-                  <>
-                    <span className="muted" style={{ fontSize: 12 }}>
-                      Total
-                    </span>
-                    <span className="num" style={{ fontWeight: 700, fontSize: 18 }}>
-                      <Money>{() => formatEurRounded(data.expense)}</Money>
-                    </span>
-                  </>
-                }
-              />
-            )}
-          </div>
-        </MoneyScope>
-      </section>
+      <Blocks
+        screen="movimientos"
+        blocks={{
+          dinero: (
+            <Kpi
+              label="Dinero en cuentas"
+              value={() => formatEurRounded(data.cash_total)}
+              hint="Liquidez disponible"
+            />
+          ),
+          ingresos: (
+            <Kpi
+              label="Ingresos del mes"
+              value={() => formatEurRounded(data.income)}
+              hint={`Ingresos de ${monthName(data.month)}`}
+              color="var(--good)"
+            />
+          ),
+          gastos: (
+            <Kpi
+              label="Gastos del mes"
+              value={() => formatEurRounded(data.expense)}
+              hint={
+                change === null
+                  ? `Sin gastos en ${previous}`
+                  : `${change > 0 ? '+' : ''}${change} % vs ${previous}`
+              }
+              color="var(--exp-text)"
+            />
+          ),
+          'tasa-ahorro': (
+            <Kpi
+              label="Tasa de ahorro"
+              value={data.savings_rate === null ? '—' : `${data.savings_rate} %`}
+              hint={() => `Ahorrado: ${formatEurRounded(data.savings)}`}
+            />
+          ),
+          recurrentes: <RecurringCard month={data.month} accountId={accountId} />,
+          'ingresos-gastos': <IncomeExpenseChart history={data.history} />,
+          categorias: (
+            <MoneyScope id="gasto-por-categoria">
+              <div className="card panel">
+                <h2 className="with-eye">
+                  Gasto por categoría <Eye />
+                </h2>
+                {data.by_category.length === 0 ? (
+                  <p className="muted">Sin gastos en {monthName(data.month)}.</p>
+                ) : (
+                  <Donut
+                    label="Gasto por categoría"
+                    slices={data.by_category.map((c) => ({
+                      label: c.name,
+                      amount: c.amount,
+                      color: c.color,
+                    }))}
+                    center={
+                      <>
+                        <span className="muted" style={{ fontSize: 12 }}>
+                          Total
+                        </span>
+                        <span className="num" style={{ fontWeight: 700, fontSize: 18 }}>
+                          <Money>{() => formatEurRounded(data.expense)}</Money>
+                        </span>
+                      </>
+                    }
+                  />
+                )}
+              </div>
+            </MoneyScope>
+          ),
+          ...others,
+        }}
+      />
     </>
   );
 }

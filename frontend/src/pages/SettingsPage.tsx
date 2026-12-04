@@ -4,6 +4,7 @@ import { AppShell } from '../AppShell';
 import { AppearanceCard } from '../components/AppearanceCard';
 import { BackupCard } from '../components/BackupCard';
 import { CategorySelect } from '../components/CategorySelect';
+import { ScreensCard } from '../components/ScreensCard';
 import { UsersCard } from '../components/UsersCard';
 import { useAuth } from '../auth/AuthContext';
 import { notifyDataChanged, onDataChanged } from '../events';
@@ -59,6 +60,7 @@ export function SettingsPage() {
     <AppShell title="Ajustes" current="Ajustes">
       <BackupCard />
       {user?.is_admin && <UsersCard />}
+      <ScreensCard />
       <AppearanceCard />
       {error && (
         <p className="err" role="alert">

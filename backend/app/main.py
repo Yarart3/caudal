@@ -23,6 +23,7 @@ from app.api import (
     goals,
     imports,
     investments,
+    layout,
     portfolio,
     prices,
     products,
@@ -81,6 +82,7 @@ app.include_router(investments.router)
 app.include_router(portfolio.router)
 app.include_router(products.router)
 app.include_router(sync.router)
+app.include_router(layout.router)
 
 
 @app.exception_handler(RequestValidationError)

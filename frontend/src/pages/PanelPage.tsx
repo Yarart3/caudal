@@ -4,6 +4,7 @@ import { AppShell } from '../AppShell';
 import { useAuth } from '../auth/AuthContext';
 import { Donut, EntityBars, NetWorthChart, type Slice } from '../components/Charts';
 import { GoalCard } from '../components/GoalCard';
+import { Blocks } from '../components/Blocks';
 import { Kpi } from '../components/Kpi';
 import { MonthSelect } from '../components/MonthSelect';
 import { formatEurRounded, formatSignedRounded, monthName } from '../format';
@@ -55,52 +56,59 @@ export function PanelPage() {
       {data && data.accounts.length > 0 && (
         <>
           <MonthSelect month={data.month} onChange={setMonth} />
-          <section className="k4">
-            <Kpi
-              label="Patrimonio neto"
-              value={() => formatEurRounded(data.net_worth)}
-              hint="Todo lo que tienes, sumado"
-            />
-            <Kpi
-              label="Liquidez"
-              value={() => formatEurRounded(data.liquidity)}
-              hint={liquidityHint(data)}
-              color="var(--good)"
-            />
-            <Kpi
-              label="Inversiones"
-              value={() => formatEurRounded(data.investments)}
-              hint={() =>
-                Number(data.investments) > 0
-                  ? `${formatSignedRounded(data.investments_gain)} de plusvalía`
-                  : 'Sin inversiones todavía'
-              }
-              color="var(--info)"
-            />
-            <Kpi
-              label="Ahorro este mes"
-              value={() => formatSignedRounded(data.savings)}
-              hint={`Ingresos − gastos de ${monthName(data.month)}`}
-              color={Number(data.savings) >= 0 ? 'var(--good)' : 'var(--bad)'}
-            />
-          </section>
-
-          <section className="r2">
-            <NetWorthChart history={data.history} />
-            <EntityBars accounts={data.accounts} />
-          </section>
-
-          <section className="r2e">
-            <MoneyScope id="reparto-por-tipo">
-              <div className="card panel">
-                <h2 className="with-eye">
-                  Reparto por tipo <Eye />
-                </h2>
-                <TypeDonut data={data} />
-              </div>
-            </MoneyScope>
-            <GoalCard month={month} />
-          </section>
+          <Blocks
+            screen="patrimonio"
+            blocks={{
+              neto: (
+                <Kpi
+                  label="Patrimonio neto"
+                  value={() => formatEurRounded(data.net_worth)}
+                  hint="Todo lo que tienes, sumado"
+                />
+              ),
+              liquidez: (
+                <Kpi
+                  label="Liquidez"
+                  value={() => formatEurRounded(data.liquidity)}
+                  hint={liquidityHint(data)}
+                  color="var(--good)"
+                />
+              ),
+              inversiones: (
+                <Kpi
+                  label="Inversiones"
+                  value={() => formatEurRounded(data.investments)}
+                  hint={() =>
+                    Number(data.investments) > 0
+                      ? `${formatSignedRounded(data.investments_gain)} de plusvalía`
+                      : 'Sin inversiones todavía'
+                  }
+                  color="var(--info)"
+                />
+              ),
+              ahorro: (
+                <Kpi
+                  label="Ahorro este mes"
+                  value={() => formatSignedRounded(data.savings)}
+                  hint={`Ingresos − gastos de ${monthName(data.month)}`}
+                  color={Number(data.savings) >= 0 ? 'var(--good)' : 'var(--bad)'}
+                />
+              ),
+              evolucion: <NetWorthChart history={data.history} />,
+              entidades: <EntityBars accounts={data.accounts} />,
+              reparto: (
+                <MoneyScope id="reparto-por-tipo">
+                  <div className="card panel">
+                    <h2 className="with-eye">
+                      Reparto por tipo <Eye />
+                    </h2>
+                    <TypeDonut data={data} />
+                  </div>
+                </MoneyScope>
+              ),
+              objetivo: <GoalCard month={month} />,
+            }}
+          />
         </>
       )}
     </AppShell>

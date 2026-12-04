@@ -189,28 +189,44 @@ export function InvestmentsPage() {
           {longTerm && !data.summary.has_investments && (
             <p className="muted">Ningún producto marcado «A largo plazo» tiene operaciones.</p>
           )}
-          {data.summary.has_investments && (
-            <PortfolioOverview
-              summary={data.summary}
-              positionsByAccount={data.positionsByAccount}
-              allPositions={data.allPositions}
-              accounts={data.accounts}
-              longTerm={longTerm}
-              onAddOperation={() => setDialog({ kind: 'operation', mode: { kind: 'new' } })}
-            />
-          )}
-          <OperationsCard data={data} onOpen={(mode) => setDialog({ kind: 'operation', mode })} />
-          <ProductsCard
-            data={data}
-            onAdd={() => setDialog({ kind: 'product', product: null })}
-            onEdit={(product) => setDialog({ kind: 'product', product })}
-          />
-          <InvestmentImportCard
+          <PortfolioOverview
+            summary={data.summary}
+            positionsByAccount={data.positionsByAccount}
+            allPositions={data.allPositions}
             accounts={data.accounts}
-            hasProducts={data.products.length > 0}
-            onImported={(text) => finish(text, true)}
+            operations={
+              longTerm
+                ? data.operations.filter(
+                    (op) => data.products.find((p) => p.id === op.product_id)?.long_term,
+                  )
+                : data.operations
+            }
+            longTerm={longTerm}
+            onAddOperation={() => setDialog({ kind: 'operation', mode: { kind: 'new' } })}
+            others={{
+              operaciones: (
+                <OperationsCard
+                  data={data}
+                  onOpen={(mode) => setDialog({ kind: 'operation', mode })}
+                />
+              ),
+              productos: (
+                <ProductsCard
+                  data={data}
+                  onAdd={() => setDialog({ kind: 'product', product: null })}
+                  onEdit={(product) => setDialog({ kind: 'product', product })}
+                />
+              ),
+              importar: (
+                <InvestmentImportCard
+                  accounts={data.accounts}
+                  hasProducts={data.products.length > 0}
+                  onImported={(text) => finish(text, true)}
+                />
+              ),
+              cuentas: <AccountsCard data={data} onAdd={() => setDialog({ kind: 'account' })} />,
+            }}
           />
-          <AccountsCard data={data} onAdd={() => setDialog({ kind: 'account' })} />
         </>
       )}
 

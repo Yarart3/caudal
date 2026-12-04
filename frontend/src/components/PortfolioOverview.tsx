@@ -1,5 +1,14 @@
-import { useState } from 'react';
-import type { Account, InvestmentSummary, Position, Positions } from '../api';
+import { useEffect, useState, type ReactNode } from 'react';
+import {
+  api,
+  type Account,
+  type Benchmark,
+  type InvestmentSummary,
+  type Operation,
+  type Position,
+  type Positions,
+} from '../api';
+import { onDataChanged } from '../events';
 import {
   formatDate,
   formatEur,
@@ -14,7 +23,9 @@ import {
 import { kindLabel } from '../investmentLabels';
 import { FoldTitle } from './FoldTitle';
 import { InvestmentChartCard } from './InvestmentChart';
+import { Blocks } from './Blocks';
 import { Kpi } from './Kpi';
+import { RealizedCard } from './RealizedCard';
 import { useMoneyHidden } from '../privacy';
 import { Eye, MoneyScope } from './MoneyScope';
 
@@ -31,24 +42,31 @@ const signColor = (amount: string) => (Number(amount) >= 0 ? GOOD : 'var(--bad)'
 const months = (count: number) => `${count} ${count === 1 ? 'mes seguido' : 'meses seguidos'}`;
 
 /**
- * Lo de arriba de la pestaña Inversiones (Fase 3, parte 3.5): indicadores, «Mis posiciones» y,
- * en una fila, aportaciones, rentabilidad por año y costes. La comparativa con un indexado y la
- * tarjeta de dividendos se quitaron en la R.6e. Solo enseña datos: no da recomendaciones.
+ * La pestaña Inversiones (Fase 3, parte 3.5), con las tarjetas en el orden de Ajustes →
+ * Pantallas (R.6m): indicadores, gráfico con las posiciones, aportaciones, rentabilidad por año,
+ * costes y, si se ponen, la comparativa con un indexado, dividendos y ganancias por año. Las de
+ * la página (operaciones, productos…) llegan en `others`. Solo enseña datos: no da
+ * recomendaciones.
  */
 export function PortfolioOverview({
   summary,
   positionsByAccount,
   allPositions,
   accounts,
+  operations,
   longTerm,
   onAddOperation,
+  others,
 }: {
   summary: InvestmentSummary;
   positionsByAccount: { account: Account; positions: Positions }[];
   allPositions: Positions;
   accounts: Account[];
+  /** Las de la cuenta que se ve (con «Solo largo plazo», solo esos productos): dividendos */
+  operations: Operation[];
   longTerm: boolean;
   onAddOperation: () => void;
+  others: Partial<Record<string, ReactNode>>;
 }) {
   const s = summary;
   const [sort, setSort] = useState<PositionSort>(loadSort);
@@ -57,6 +75,72 @@ export function PortfolioOverview({
     setSort(next);
     saveSort(next);
   }
+  // Sin operaciones todavía: solo las tarjetas de la página (apuntar, productos, importar…)
+  const portfolio: Partial<Record<string, ReactNode>> = !s.has_investments
+    ? {}
+    : {
+        valor: (
+          <Kpi
+            label="Valor de las inversiones"
+            value={() => formatEurRounded(s.value)}
+            hint={() => `Invertido: ${formatEurRounded(s.cost)}`}
+            color="var(--inv)"
+          />
+        ),
+        plusvalia: (
+          <Kpi
+            label="Plusvalía"
+            value={() => formatSignedRounded(s.gain)}
+            hint={
+              s.gain_pct === null
+                ? 'De lo que aún tienes'
+                : `${formatPercent(s.gain_pct, { signed: true })} sobre lo invertido`
+            }
+            color={signColor(s.gain)}
+          />
+        ),
+        tir: (
+          <Kpi
+            label="Rentabilidad anual (TIR)"
+            value={s.xirr === null ? '—' : formatPercent(s.xirr, { signed: true })}
+            hint="Tiene en cuenta cuándo aportaste"
+          />
+        ),
+        aportado: (
+          <Kpi
+            label="Aportado en 12 meses"
+            value={() => formatEurRounded(s.contributed_12m)}
+            hint={s.streak > 0 ? `Racha: ${months(s.streak)}` : 'Compras menos ventas'}
+          />
+        ),
+        grafico: (
+          <InvestmentChartCard accounts={accounts} longTerm={longTerm}>
+            {(accountId) => {
+              const entry = positionsByAccount.find((e) => e.account.id === accountId);
+              return (
+                <PositionsCard
+                  id={accountId ?? 0}
+                  title={
+                    entry ? `Posiciones · ${entry.account.name}` : 'Posiciones · Todas las cuentas'
+                  }
+                  positions={entry ? entry.positions : allPositions}
+                  showBroker={!entry}
+                  asOf={s.as_of}
+                  sort={sort}
+                  onSort={changeSort}
+                  onAdd={onAddOperation}
+                />
+              );
+            }}
+          </InvestmentChartCard>
+        ),
+        aportaciones: <ContributionsCard summary={s} />,
+        rentabilidad: <YearReturnsCard summary={s} />,
+        riesgo: <CostsCard summary={s} />,
+        indexado: <BenchmarkCard longTerm={longTerm} />,
+        dividendos: <DividendsCard summary={s} operations={operations} />,
+        ganancias: <RealizedCard longTerm={longTerm} />,
+      };
   return (
     <>
       {s.missing_prices.length > 0 && (
@@ -66,65 +150,13 @@ export function PortfolioOverview({
           Prueba a actualizar los precios.
         </p>
       )}
-      <section className="k4">
-        <Kpi
-          label="Valor de las inversiones"
-          value={() => formatEurRounded(s.value)}
-          hint={() => `Invertido: ${formatEurRounded(s.cost)}`}
-          color="var(--inv)"
-        />
-        <Kpi
-          label="Plusvalía"
-          value={() => formatSignedRounded(s.gain)}
-          hint={
-            s.gain_pct === null
-              ? 'De lo que aún tienes'
-              : `${formatPercent(s.gain_pct, { signed: true })} sobre lo invertido`
-          }
-          color={signColor(s.gain)}
-        />
-        <Kpi
-          label="Rentabilidad anual (TIR)"
-          value={s.xirr === null ? '—' : formatPercent(s.xirr, { signed: true })}
-          hint="Tiene en cuenta cuándo aportaste"
-        />
-        <Kpi
-          label="Aportado en 12 meses"
-          value={() => formatEurRounded(s.contributed_12m)}
-          hint={s.streak > 0 ? `Racha: ${months(s.streak)}` : 'Compras menos ventas'}
-        />
-      </section>
-
-      <InvestmentChartCard accounts={accounts} longTerm={longTerm}>
-        {(accountId) => {
-          const entry = positionsByAccount.find((e) => e.account.id === accountId);
-          return (
-            <PositionsCard
-              id={accountId ?? 0}
-              title={
-                entry ? `Posiciones · ${entry.account.name}` : 'Posiciones · Todas las cuentas'
-              }
-              positions={entry ? entry.positions : allPositions}
-              showBroker={!entry}
-              asOf={s.as_of}
-              sort={sort}
-              onSort={changeSort}
-              onAdd={onAddOperation}
-            />
-          );
-        }}
-      </InvestmentChartCard>
-
-      <section className="r3">
-        <ContributionsCard summary={s} />
-        <YearReturnsCard summary={s} />
-        <CostsCard summary={s} />
-      </section>
-
-      <p className="muted" style={{ fontSize: 12, margin: 0 }}>
-        Caudal muestra datos, no da recomendaciones de compra o venta ni es asesoramiento
-        financiero. Los precios son de fuentes gratuitas y pueden diferir de los del broker.
-      </p>
+      <Blocks screen="inversiones" blocks={{ ...portfolio, ...others }} />
+      {s.has_investments && (
+        <p className="muted" style={{ fontSize: 12, margin: 0 }}>
+          Caudal muestra datos, no da recomendaciones de compra o venta ni es asesoramiento
+          financiero. Los precios son de fuentes gratuitas y pueden diferir de los del broker.
+        </p>
+      )}
     </>
   );
 }
@@ -534,6 +566,137 @@ function CostsCardBody({ summary }: { summary: InvestmentSummary }) {
           </span>
         </div>
       ))}
+    </div>
+  );
+}
+
+/** ¿Y si todo fuera a un indexado? (Fase 3): se pide solo si la tarjeta se ve (R.6m) */
+function BenchmarkCard(props: { longTerm: boolean }) {
+  return (
+    <MoneyScope id="BenchmarkCard">
+      <BenchmarkCardBody {...props} />
+    </MoneyScope>
+  );
+}
+
+function BenchmarkCardBody({ longTerm }: { longTerm: boolean }) {
+  useMoneyHidden();
+  const [benchmark, setBenchmark] = useState<Benchmark | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [reload, setReload] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    api
+      .benchmark(longTerm)
+      .then((result) => {
+        if (!alive) return;
+        setBenchmark(result);
+        setFailed(false);
+      })
+      .catch(() => alive && setFailed(true));
+    return () => {
+      alive = false;
+    };
+  }, [longTerm, reload]);
+  useEffect(() => onDataChanged(() => setReload((n) => n + 1)), []);
+
+  return (
+    <div className="card panel" style={{ gap: 12 }}>
+      <h2 className="with-eye">
+        ¿Y si todo fuera a un indexado? <Eye />
+      </h2>
+      <span className="muted" style={{ fontSize: 13 }}>
+        Mismas compras y ventas, mismas fechas
+      </span>
+      {failed && <p className="muted">No se ha podido calcular ahora mismo.</p>}
+      {!benchmark && !failed && <p className="muted">Calculando…</p>}
+      {benchmark && (
+        <>
+          <div className="list-row">
+            <span style={{ fontWeight: 700 }}>Mi cartera</span>
+            <span className="tnum">
+              <strong>{formatEurRounded(benchmark.value)}</strong>
+            </span>
+          </div>
+          {benchmark.items.map((b) => (
+            <div
+              className="list-row"
+              key={b.key}
+              title={
+                b.xirr === null ? undefined : `TIR: ${formatPercent(b.xirr, { signed: true })}`
+              }
+            >
+              <span>{b.name}</span>
+              {b.available && b.value !== null && b.diff !== null ? (
+                <span className="tnum" style={{ whiteSpace: 'nowrap' }}>
+                  <strong>{formatEurRounded(b.value)}</strong>{' '}
+                  <span style={{ fontSize: 13, color: Number(b.diff) > 0 ? WARN : GOOD }}>
+                    {formatSignedRounded(b.diff)}
+                  </span>
+                </span>
+              ) : (
+                <span className="muted" style={{ fontSize: 13 }}>
+                  Sin datos
+                </span>
+              )}
+            </div>
+          ))}
+          {benchmark.xirr !== null && (
+            <span className="muted" style={{ fontSize: 12 }}>
+              Tu TIR: {formatPercent(benchmark.xirr, { signed: true })}. Pasa el ratón por cada
+              índice para ver la suya.
+            </span>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+function DividendsCard(props: { summary: InvestmentSummary; operations: Operation[] }) {
+  return (
+    <MoneyScope id="DividendsCard">
+      <DividendsCardBody {...props} />
+    </MoneyScope>
+  );
+}
+
+function DividendsCardBody({
+  summary,
+  operations,
+}: {
+  summary: InvestmentSummary;
+  operations: Operation[];
+}) {
+  useMoneyHidden();
+  const dividends = operations.filter((op) => op.kind === 'dividend').slice(0, 5);
+  return (
+    <div className="card panel" style={{ gap: 10 }}>
+      <div className="between">
+        <h2 className="with-eye">
+          Dividendos <Eye />
+        </h2>
+        <span className="muted" style={{ fontSize: 13 }}>
+          {formatEur(summary.dividends_12m)} en 12 meses
+        </span>
+      </div>
+      {dividends.length === 0 ? (
+        <p className="muted" style={{ margin: 0 }}>
+          Todavía no has apuntado dividendos. Los de tus ETF de acumulación se reinvierten solos.
+        </p>
+      ) : (
+        dividends.map((op) => (
+          <div className="list-row" key={op.id}>
+            <span>
+              <strong>{op.product_name}</strong>{' '}
+              <span className="muted">· {formatDate(op.date)}</span>
+            </span>
+            <span className="tnum" style={{ fontWeight: 700, color: GOOD, whiteSpace: 'nowrap' }}>
+              +{formatEur(op.amount_eur)}
+            </span>
+          </div>
+        ))
+      )}
     </div>
   );
 }

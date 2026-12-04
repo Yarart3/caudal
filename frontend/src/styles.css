@@ -845,6 +845,24 @@ button.tag {
   font-size: 14px;
 }
 
+.realized-year > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.realized-year > summary::-webkit-details-marker {
+  display: none;
+}
+
+.realized-year > summary > span:first-child::before {
+  content: '▸ ';
+  color: var(--muted);
+}
+
+.realized-year[open] > summary > span:first-child::before {
+  content: '▾ ';
+}
+
 .fold-btn {
   display: inline-flex;
   align-items: center;
@@ -1695,4 +1713,78 @@ button.tag {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+/* Ajustes → Pantallas (R.6m): las tarjetas en una rejilla de 6 columnas, cada una con su ancho */
+.blocks {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+.blocks > .block {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.blocks > .block > * {
+  flex: 1;
+}
+.b-full {
+  grid-column: span 6;
+}
+.b-two-thirds {
+  grid-column: span 4;
+}
+.b-half {
+  grid-column: span 3;
+}
+.b-third {
+  grid-column: span 2;
+}
+@media (max-width: 1180px) {
+  .b-third,
+  .b-half {
+    grid-column: span 3;
+  }
+  .b-two-thirds {
+    grid-column: span 6;
+  }
+}
+@media (max-width: 760px) {
+  .blocks > .block {
+    grid-column: span 6;
+  }
+}
+
+.screens-lists {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 760px) {
+  .screens-lists {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.screens-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.screens-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.screens-list li.off {
+  color: var(--muted);
+}
+.move-btn {
+  min-width: 36px;
+  padding: 0 8px;
 }

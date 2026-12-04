@@ -1,3 +1,4 @@
+import type { SavedLayout } from './layout';
 // Cliente de la API de Caudal. Todas las llamadas pasan por aquí.
 // - La cookie de sesión la envía el navegador solo (misma web: credentials "same-origin").
 // - Los errores llegan como ApiError con el mensaje en castellano que da el backend.
@@ -674,6 +675,9 @@ export const api = {
       `/api/recurring${queryString({ month, account_id: accountId ?? undefined })}`,
     ),
   forecast: (month?: string) => request<Forecast>(`/api/forecast${queryString({ month })}`),
+  layout: () => request<{ layout: SavedLayout | null }>('/api/layout'),
+  saveLayout: (layout: SavedLayout | null) =>
+    request<{ layout: SavedLayout | null }>('/api/layout', { method: 'PUT', body: { layout } }),
   goal: (month?: string) => request<Goal>(`/api/goals${queryString({ month })}`),
   saveGoal: (name: string, targetAmount: string, month?: string) =>
     request<Goal>(`/api/goals${queryString({ month })}`, {
