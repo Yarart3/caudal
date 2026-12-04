@@ -2,6 +2,10 @@
 
 Aquí se apunta qué se hace en cada fase. El formato está en `CLAUDE.md` (sección 9).
 
+## [Sin publicar] · Fase R, R.6i: dinero oculto (2026-12-04)
+### Añadido
+- Todas las cantidades de dinero y las participaciones salen ocultas («••• €») por defecto, en todas las pestañas; el **ojo** de la cabecera (también en el móvil) las enseña u oculta. Al recargar, al cerrar sesión o al volver a entrar, vuelven a ocultarse. Los porcentajes y la forma de los gráficos se siguen viendo.
+
 ## [Sin publicar] · Fase R, R.6h: posiciones por cuenta (2026-12-04)
 ### Cambiado
 - «Mis posiciones» va dentro de la tarjeta del gráfico, como desplegable, y enseña las posiciones de la cuenta elegida arriba («Posiciones · Scalable», con su coste y su peso); con «Todas las cuentas», todas juntas y con la columna «Broker». El orden elegido se recuerda.

@@ -1613,3 +1613,28 @@ button.tag {
 .more-links .muted {
   font-size: 13px;
 }
+
+/* Ojo para enseñar u ocultar el dinero (R.6i) */
+.eye-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  cursor: pointer;
+  flex: none;
+}
+.eye-btn:hover {
+  border-color: var(--ink);
+}
+.eye-btn svg {
+  width: 22px;
+  height: 22px;
+}
+.eye-btn[aria-pressed='false'] {
+  color: var(--muted);
+}

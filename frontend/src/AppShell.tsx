@@ -5,6 +5,7 @@ import { BackupIndicator } from './components/BackupIndicator';
 import { Modal } from './components/Modal';
 import { useReviewCount } from './hooks/useReviewCount';
 import { Logo } from './Logo';
+import { usePrivacy } from './privacy';
 
 export type Section = 'Patrimonio' | 'Movimientos' | 'Inversiones' | 'Ajustes' | 'Más';
 
@@ -52,6 +53,7 @@ export function AppShell({
   const [leaving, setLeaving] = useState(false);
   const [adding, setAdding] = useState(false);
   const reviewCount = useReviewCount();
+  const privacy = usePrivacy();
 
   // Al volver a la pestaña, comprueba si la sesión ha caducado mientras tanto
   useEffect(() => {
@@ -66,6 +68,7 @@ export function AppShell({
 
   async function handleLogout() {
     setLeaving(true);
+    privacy.setHidden(true); // quien entre después lo verá oculto
     await logout();
     navigate('/entrar', { replace: true });
   }
@@ -126,47 +129,53 @@ export function AppShell({
               Caudal · {user.display_name} · {new Date().toLocaleDateString('es-ES')}
             </span>
           </div>
-          <div className="row no-print desk-only" style={{ flexWrap: 'wrap', gap: 12 }}>
-            {printable && (
+          <div className="row no-print" style={{ gap: 12 }}>
+            <EyeButton
+              hidden={privacy.hidden}
+              onToggle={() => privacy.setHidden(!privacy.hidden)}
+            />
+            <div className="row desk-only" style={{ flexWrap: 'wrap', gap: 12 }}>
+              {printable && (
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => window.print()}
+                  title="Imprime esta pestaña o guárdala como PDF (elige «Guardar como PDF» en la impresora)"
+                >
+                  Imprimir / PDF
+                </button>
+              )}
               <button
                 type="button"
-                className="btn"
-                onClick={() => window.print()}
-                title="Imprime esta pestaña o guárdala como PDF (elige «Guardar como PDF» en la impresora)"
+                className="btn btn-primary"
+                onClick={() => navigate('/movimientos/importar')}
               >
-                Imprimir / PDF
+                Importar extracto
               </button>
-            )}
+              <div className="user-pill">
+                <span
+                  className="avatar"
+                  style={{ width: 36, height: 36, fontSize: 15, background: user.color }}
+                  aria-hidden="true"
+                >
+                  {user.initial}
+                </span>
+                <strong style={{ fontSize: 14 }}>{user.display_name}</strong>
+                <button type="button" onClick={handleLogout} disabled={leaving}>
+                  {leaving ? 'Saliendo…' : 'Cerrar sesión'}
+                </button>
+              </div>
+            </div>
             <button
               type="button"
-              className="btn btn-primary"
-              onClick={() => navigate('/movimientos/importar')}
+              className="avatar mob-only no-print me-btn"
+              style={{ background: user.color }}
+              onClick={() => navigate(withMonth('/mas'))}
+              aria-label={`${user.display_name}: copias de seguridad, ajustes y cerrar sesión`}
             >
-              Importar extracto
+              {user.initial}
             </button>
-            <div className="user-pill">
-              <span
-                className="avatar"
-                style={{ width: 36, height: 36, fontSize: 15, background: user.color }}
-                aria-hidden="true"
-              >
-                {user.initial}
-              </span>
-              <strong style={{ fontSize: 14 }}>{user.display_name}</strong>
-              <button type="button" onClick={handleLogout} disabled={leaving}>
-                {leaving ? 'Saliendo…' : 'Cerrar sesión'}
-              </button>
-            </div>
           </div>
-          <button
-            type="button"
-            className="avatar mob-only no-print me-btn"
-            style={{ background: user.color }}
-            onClick={() => navigate(withMonth('/mas'))}
-            aria-label={`${user.display_name}: copias de seguridad, ajustes y cerrar sesión`}
-          >
-            {user.initial}
-          </button>
         </header>
         {children}
       </main>
@@ -292,6 +301,35 @@ function TabButton({
           <span className="sr-only"> por revisar</span>
         </span>
       )}
+    </button>
+  );
+}
+
+/** El ojo de la cabecera (R.6i): enseña u oculta todas las cantidades de dinero. */
+function EyeButton({ hidden, onToggle }: { hidden: boolean; onToggle: () => void }) {
+  const label = hidden ? 'Mostrar las cantidades' : 'Ocultar las cantidades';
+  return (
+    <button
+      type="button"
+      className="eye-btn"
+      onClick={onToggle}
+      aria-pressed={!hidden}
+      aria-label={label}
+      title={label}
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+        <circle cx="12" cy="12" r="3" />
+        {hidden && <path d="M4 4l16 16" />}
+      </svg>
     </button>
   );
 }

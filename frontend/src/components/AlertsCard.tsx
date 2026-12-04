@@ -1,4 +1,5 @@
 import { api, type AlertLevel } from '../api';
+import { maskMoneyText } from '../privacy';
 import { useDashboard } from '../hooks/useDashboard';
 
 const loadAlerts = (month?: string) => api.alerts(month);
@@ -33,9 +34,9 @@ export function AlertsCard({ month }: { month?: string }) {
           style={COLORS[alert.level]}
         >
           <strong style={{ color: COLORS[alert.level].color, whiteSpace: 'nowrap' }}>
-            {alert.title}
+            {maskMoneyText(alert.title)}
           </strong>
-          <span style={{ color: 'var(--ink)' }}>{alert.message}</span>
+          <span style={{ color: 'var(--ink)' }}>{maskMoneyText(alert.message)}</span>
         </div>
       ))}
     </div>

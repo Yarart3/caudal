@@ -1,5 +1,7 @@
 // Formatos españoles para la pantalla. El dinero llega como texto ("-1234.50") y se formatea
-// sin pasar por cálculos con float.
+// sin pasar por cálculos con float. Con el dinero oculto (R.6i, `privacy.ts`), sale «••• €».
+
+import { MASK, moneyHidden } from './privacy';
 
 const eur = new Intl.NumberFormat('es-ES', {
   style: 'currency',
@@ -10,6 +12,7 @@ const eur = new Intl.NumberFormat('es-ES', {
 
 /** "-1234.5" → "-1.234,50 €" */
 export function formatEur(amount: string): string {
+  if (moneyHidden()) return `${MASK} €`;
   return eur.format(Number(amount));
 }
 
@@ -23,6 +26,7 @@ const eurRounded = new Intl.NumberFormat('es-ES', {
 
 /** "1234.56" → "1.235 €": sin céntimos, para los indicadores y los gráficos (como la maqueta). */
 export function formatEurRounded(amount: string): string {
+  if (moneyHidden()) return `${MASK} €`;
   return eurRounded.format(Number(amount));
 }
 
@@ -55,6 +59,7 @@ export function parseEsAmount(text: string): string | null {
 
 /** "-12.5" → "-12,50 €" · "12.5" → "+12,50 €" (los ingresos llevan el +, como en la maqueta). */
 export function formatSigned(amount: string): string {
+  if (moneyHidden()) return `${MASK} €`;
   return Number(amount) > 0 ? `+${formatEur(amount)}` : formatEur(amount);
 }
 
@@ -95,6 +100,7 @@ export function addMonths(month: string, count: number): string {
 
 /** "120.4" → "+120 €" · "-35" → "-35 €": sin céntimos y con el + de los positivos. */
 export function formatSignedRounded(amount: string): string {
+  if (moneyHidden()) return `${MASK} €`;
   return Number(amount) > 0 ? `+${formatEurRounded(amount)}` : formatEurRounded(amount);
 }
 
@@ -160,6 +166,7 @@ export function parseEsShares(text: string): string | null {
 
 /** "1.50000000" → "1,5" · "0.00000012" → "0,00000012": sin ceros de más y con coma. */
 export function formatShares(shares: string): string {
+  if (moneyHidden()) return MASK;
   const [integer, fraction = ''] = shares.split('.');
   const trimmed = fraction.replace(/0+$/, '');
   return trimmed ? `${integer},${trimmed}` : integer;
