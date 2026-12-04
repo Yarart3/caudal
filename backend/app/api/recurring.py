@@ -3,6 +3,8 @@
 `month=AAAA-MM` es opcional: sin él, el mes del último movimiento (como los paneles).
 Los detectados más los apuntados a mano (R.6o), que se gestionan en /api/recurring/manual
 (POST, PATCH /{id}, DELETE /{id}). La cuenta y la categoría tienen que ser del usuario.
+Un detectado se oculta con POST /api/recurring/hidden {key} (al quitarlo o al cambiarlo por uno
+a mano, que lleva `replaces` con su clave); DELETE /api/recurring/hidden los vuelve a enseñar.
 """
 
 from dataclasses import asdict
@@ -21,7 +23,7 @@ from app.auth.deps import current_user
 from app.dashboard.service import resolve_month
 from app.db import get_db
 from app.investments.operations import TZ
-from app.models import ManualRecurring, User
+from app.models import ManualRecurring, RecurringHidden, User
 from app.recurring import Frequency, with_manual
 
 router = APIRouter(prefix="/api/recurring", tags=["recurring"])
@@ -51,6 +53,7 @@ class RecurringSummaryOut(BaseModel):
     month: str
     monthly_total: Decimal
     items: list[RecurringOut]
+    hidden_count: int
 
 
 @router.get("")
@@ -74,6 +77,7 @@ def get_recurring(
 # ---------- apuntados a mano (R.6o) ----------
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+Key = Annotated[str, StringConstraints(min_length=1, max_length=255)]
 Amount = Annotated[Decimal, Field(gt=0, max_digits=12, decimal_places=2)]
 NOT_FOUND = "Pago recurrente no encontrado"
 
@@ -85,6 +89,11 @@ class ManualIn(BaseModel):
     start_date: date  # primer cobro
     account_id: int | None = None
     category_id: int | None = None
+
+
+class ManualCreate(ManualIn):
+    # Clave del detectado al que sustituye (al editar uno detectado): se oculta a la vez
+    replaces: Key | None = None
 
 
 class ManualUpdate(BaseModel):
@@ -137,11 +146,13 @@ def list_manual(
 
 @router.post("/manual", status_code=status.HTTP_201_CREATED)
 def create_manual(
-    body: ManualIn, user: User = Depends(current_user), db: Session = Depends(get_db)
+    body: ManualCreate, user: User = Depends(current_user), db: Session = Depends(get_db)
 ) -> ManualOut:
     _check_links(db, user, body.account_id, body.category_id)
-    item = ManualRecurring(user_id=user.id, **body.model_dump())
+    item = ManualRecurring(user_id=user.id, **body.model_dump(exclude={"replaces"}))
     db.add(item)
+    if body.replaces is not None:
+        _hide(db, user, body.replaces)
     db.commit()
     return _manual_out(item)
 
@@ -172,5 +183,41 @@ def delete_manual(
     manual_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)
 ) -> Response:
     db.delete(_own_manual(db, user, manual_id))
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# ---------- detectados ocultos (R.6o) ----------
+
+
+class HiddenIn(BaseModel):
+    key: Key
+
+
+def _hide(db: Session, user: User, key: str) -> None:
+    exists = db.scalar(
+        select(RecurringHidden).where(
+            RecurringHidden.user_id == user.id, RecurringHidden.key == key
+        )
+    )
+    if exists is None:
+        db.add(RecurringHidden(user_id=user.id, key=key))
+
+
+@router.post("/hidden", status_code=status.HTTP_204_NO_CONTENT)
+def hide_detected(
+    body: HiddenIn, user: User = Depends(current_user), db: Session = Depends(get_db)
+) -> Response:
+    _hide(db, user, body.key)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.delete("/hidden", status_code=status.HTTP_204_NO_CONTENT)
+def show_all_detected(
+    user: User = Depends(current_user), db: Session = Depends(get_db)
+) -> Response:
+    for item in db.scalars(select(RecurringHidden).where(RecurringHidden.user_id == user.id)):
+        db.delete(item)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

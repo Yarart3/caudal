@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { api, type RecurringPayment } from '../api';
 import { formatDate, formatEur, formatEurRounded } from '../format';
+import { notifyDataChanged } from '../events';
 import { useDashboard } from '../hooks/useDashboard';
 import { useMoneyHidden } from '../privacy';
 import { ManualRecurringDialog } from './ManualRecurringDialog';
@@ -21,8 +22,8 @@ export function RecurringCard(props: Props) {
  * Pagos recurrentes detectados en los extractos (DISENO 8.4): suscripciones, recibos, seguros…
  * Va en la fila de indicadores de Movimientos (R.6l): el total al mes en grande y debajo la
  * lista, que se desliza si hay muchos. Sigue al banco elegido arriba. Con «+» se apunta uno a
- * mano (R.6o); los apuntados a mano llevan «a mano» y un lápiz y una papelera para editarlos o
- * borrarlos.
+ * mano (R.6o). Todos llevan un lápiz y una papelera: los detectados, al editarlos, pasan a ser «a
+ * mano»; al borrarlos, se ocultan (y se pueden volver a enseñar abajo).
  */
 function RecurringCardBody({ month, accountId }: Props) {
   useMoneyHidden();
@@ -123,7 +124,7 @@ function RecurringCardBody({ month, accountId }: Props) {
                     {formatEur(item.amount)}
                     {item.frequency === 'annual' ? '/año' : ''}
                   </span>
-                  {item.manual_id != null && (
+                  {
                     <>
                       <button
                         type="button"
@@ -165,12 +166,29 @@ function RecurringCardBody({ month, accountId }: Props) {
                         </svg>
                       </button>
                     </>
-                  )}
+                  }
                 </span>
               </li>
             ))}
           </ul>
         </>
+      )}
+      {data && data.hidden_count > 0 && (
+        <span className="muted" style={{ fontSize: 12 }}>
+          {data.hidden_count} {data.hidden_count === 1 ? 'oculto' : 'ocultos'} ·{' '}
+          <button
+            type="button"
+            className="link-btn"
+            onClick={() =>
+              api
+                .showHiddenRecurring()
+                .then(() => notifyDataChanged())
+                .catch(() => undefined)
+            }
+          >
+            volver a mostrar
+          </button>
+        </span>
       )}
     </div>
   );

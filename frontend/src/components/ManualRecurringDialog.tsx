@@ -7,8 +7,9 @@ import { CategorySelect } from './CategorySelect';
 import { Modal } from './Modal';
 
 /**
- * Añadir o editar un pago recurrente a mano (R.6o): los que la detección no ve todavía (hacen
- * falta 3 meses de extractos) o que se pagan desde una cuenta que no se importa.
+ * Añadir, editar o borrar un pago recurrente (R.6o). Los apuntados a mano se cambian tal cual.
+ * Uno detectado no se guarda en ninguna parte (sale de los movimientos): al editarlo se crea uno
+ * a mano con esos datos y el detectado se oculta; al borrarlo, solo se oculta.
  */
 export function ManualRecurringDialog({
   item,
@@ -16,7 +17,7 @@ export function ManualRecurringDialog({
   remove = false,
   onClose,
 }: {
-  /** El que se edita (solo los apuntados a mano); sin él, uno nuevo */
+  /** El que se edita (a mano o detectado); sin él, uno nuevo */
   item?: RecurringPayment;
   /** La cuenta elegida arriba en Movimientos: la de por defecto al añadir */
   accountId: number | null;
@@ -28,7 +29,10 @@ export function ManualRecurringDialog({
   const [name, setName] = useState(item?.description ?? '');
   const [amount, setAmount] = useState(item ? toEsAmount(item.amount) : '');
   const [frequency, setFrequency] = useState<'monthly' | 'annual'>(item?.frequency ?? 'monthly');
-  const [startDate, setStartDate] = useState(item?.first_date ?? todayIso());
+  // Detectado: el último cobro marca el día; a mano: su primer cobro
+  const [startDate, setStartDate] = useState(
+    item ? (item.manual_id != null ? item.first_date : item.last_date) : todayIso(),
+  );
   const [account, setAccount] = useState<number | null>(item ? item.account_id : accountId);
   const [category, setCategory] = useState<number | null>(item?.category_id ?? null);
   const [busy, setBusy] = useState(false);
@@ -66,17 +70,22 @@ export function ManualRecurringDialog({
     };
     const id = item?.manual_id;
     void act(() =>
-      id != null ? api.updateManualRecurring(id, body) : api.createManualRecurring(body),
+      id != null
+        ? api.updateManualRecurring(id, body)
+        : api.createManualRecurring(item ? { ...body, replaces: item.key } : body),
     );
   }
 
-  const id = item?.manual_id;
-  if (confirmDelete && id != null) {
+  const detected = item !== undefined && item.manual_id == null;
+  if (confirmDelete && item) {
+    const id = item.manual_id;
     return (
       <Modal title="Borrar pago recurrente" onClose={onClose}>
         <p>
-          ¿Borrar «{item?.description}» de tus pagos recurrentes? Solo se quita de la lista: tus
+          ¿Borrar «{item.description}» de tus pagos recurrentes? Solo se quita de la lista: tus
           movimientos no cambian.
+          {detected &&
+            ' Lo detectó Caudal: se oculta y, si te equivocas, abajo de la tarjeta puedes volver a enseñarlo.'}
         </p>
         {error && (
           <span className="err" role="alert">
@@ -88,7 +97,9 @@ export function ManualRecurringDialog({
             type="button"
             className="btn btn-danger"
             disabled={busy}
-            onClick={() => act(() => api.deleteManualRecurring(id))}
+            onClick={() =>
+              act(() => (id != null ? api.deleteManualRecurring(id) : api.hideRecurring(item.key)))
+            }
           >
             {busy ? 'Borrando…' : 'Borrar'}
           </button>

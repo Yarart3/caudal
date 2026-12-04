@@ -307,7 +307,7 @@ export type RecurringPayment = {
   category_color: string;
   account_name: string;
   manual_id: number | null; // apuntado a mano (R.6o)
-  account_id: number | null; // solo en los apuntados a mano
+  account_id: number | null;
 };
 
 // Pagos recurrentes apuntados a mano (R.6o)
@@ -320,12 +320,15 @@ export type ManualRecurring = {
   account_id: number | null;
   category_id: number | null;
 };
-export type ManualRecurringIn = Omit<ManualRecurring, 'id'>;
+export type ManualRecurringIn = Omit<ManualRecurring, 'id'> & {
+  replaces?: string; // al editar uno detectado: su clave, que se oculta
+};
 
 export type RecurringSummary = {
   month: string;
   monthly_total: string;
   items: RecurringPayment[];
+  hidden_count: number; // detectados que se han ocultado (R.6o)
 };
 
 // Fase 5: ganancias realizadas por año (FIFO), dividendos y comisiones
@@ -720,6 +723,9 @@ export const api = {
     request<ManualRecurring>(`/api/recurring/manual/${id}`, { method: 'PATCH', body: item }),
   deleteManualRecurring: (id: number) =>
     request<void>(`/api/recurring/manual/${id}`, { method: 'DELETE' }),
+  hideRecurring: (key: string) =>
+    request<void>('/api/recurring/hidden', { method: 'POST', body: { key } }),
+  showHiddenRecurring: () => request<void>('/api/recurring/hidden', { method: 'DELETE' }),
   recurring: (month?: string, accountId?: number | null) =>
     request<RecurringSummary>(
       `/api/recurring${queryString({ month, account_id: accountId ?? undefined })}`,

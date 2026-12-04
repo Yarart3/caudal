@@ -99,7 +99,7 @@ def test_monthly_payment_is_detected(gerard: TestClient, db: Session, account: A
     assert body["monthly_total"] == "10.99"
     assert len(body["items"]) == 1
     item = body["items"][0]
-    assert item | {"category_id": None} == {
+    assert item | {"category_id": None, "account_id": None} == {
         "key": "SPOTIFY",
         "description": "SPOTIFY P0G1H2",
         "frequency": "monthly",
@@ -307,3 +307,63 @@ def test_only_one_account(
     assert (_keys(only), only["monthly_total"]) == (["GIMNASIO"], "30.00")
     # La cuenta de otro usuario no se puede pedir
     assert padres.get(f"/api/recurring?account_id={wise.id}").status_code == 404
+
+
+# ---------- R.6o: quitar o cambiar un detectado ----------
+
+
+def _spotify(db: Session, account: Account) -> None:
+    for day in ("2026-07-25", "2026-08-25", "2026-09-25"):
+        _add(db, account, day, "SPOTIFY P1A2B3", "-10.99")
+
+
+def test_hide_detected_and_show_again(gerard: TestClient, db: Session, account: Account) -> None:
+    _spotify(db, account)
+    body = _get(gerard)
+    assert _keys(body) == ["SPOTIFY"]
+    assert body["items"][0]["account_id"] == account.id
+    assert body["hidden_count"] == 0
+
+    res = gerard.post("/api/recurring/hidden", json={"key": "SPOTIFY"})
+    assert res.status_code == 204
+    gerard.post("/api/recurring/hidden", json={"key": "SPOTIFY"})  # dos veces no falla
+    body = _get(gerard)
+    assert body["items"] == [] and body["monthly_total"] == "0.00"
+    assert body["hidden_count"] == 1
+    # Tampoco cuenta en los avisos
+    kinds = [a["kind"] for a in gerard.get("/api/alerts?month=2026-09").json()["items"]]
+    assert "recurring_total" not in kinds
+
+    assert gerard.delete("/api/recurring/hidden").status_code == 204
+    assert _keys(_get(gerard)) == ["SPOTIFY"]
+
+
+def test_replace_detected_with_manual(gerard: TestClient, db: Session, account: Account) -> None:
+    _spotify(db, account)
+    body = {
+        "name": "Spotify Familiar",
+        "amount": "17.99",
+        "frequency": "monthly",
+        "start_date": "2026-09-25",
+        "account_id": account.id,
+        "replaces": "SPOTIFY",
+    }
+    assert gerard.post("/api/recurring/manual", json=body).status_code == 201
+    result = _get(gerard)
+    (item,) = result["items"]
+    assert item["description"] == "Spotify Familiar"
+    assert item["manual_id"] is not None
+    assert result["monthly_total"] == "17.99"
+
+
+def test_hidden_is_per_user(
+    gerard: TestClient, padres: TestClient, db: Session, make_account
+) -> None:
+    mine = make_account("imagin", username="gerard")
+    theirs = make_account("imagin padres", username="padres")
+    _spotify(db, mine)
+    _spotify(db, theirs)
+    gerard.post("/api/recurring/hidden", json={"key": "SPOTIFY"})
+    assert _keys(_get(padres)) == ["SPOTIFY"]
+    padres.delete("/api/recurring/hidden")  # solo vuelve a enseñar los suyos
+    assert _get(gerard)["items"] == []

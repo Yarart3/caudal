@@ -9,7 +9,7 @@ from app.models.goal import Goal
 from app.models.import_batch import Import
 from app.models.interest import InterestAdjustment, InterestRate
 from app.models.investment_operation import InvestmentOperation
-from app.models.manual_recurring import ManualRecurring
+from app.models.manual_recurring import ManualRecurring, RecurringHidden
 from app.models.manual_valuation import ManualValuation
 from app.models.price import Price
 from app.models.product import Product
@@ -33,6 +33,7 @@ __all__ = [
     "ManualRecurring",
     "ManualValuation",
     "Price",
+    "RecurringHidden",
     "Product",
     "Rule",
     "SyncState",

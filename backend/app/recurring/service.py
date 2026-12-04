@@ -22,6 +22,9 @@
 El importe es el del último pago (si una suscripción sube de precio, se ve el precio nuevo) y el
 total al mes suma los mensuales y los anuales divididos entre 12.
 
+Los **ocultos** (`recurring_hidden`, R.6o: el usuario los quitó o los cambió por uno a mano) no
+se enseñan ni cuentan en ninguna parte (tampoco en los avisos ni en la previsión).
+
 Además (R.6o), los **apuntados a mano** (`manual_recurring`), para lo que la detección no ve:
 salen desde el mes de su primer cobro, se suman al total y se marcan con `manual_id`. Solo en
 la tarjeta «Pagos recurrentes» (`with_manual`): los avisos y la previsión siguen usando solo lo
@@ -41,7 +44,7 @@ from sqlalchemy.orm import Session
 from app.categories.rules import find_rule, is_bizum, load_rules
 from app.dashboard.months import add_months, month_end, month_key
 from app.importers.base import normalize_text
-from app.models import Account, Category, ManualRecurring, Transaction
+from app.models import Account, Category, ManualRecurring, RecurringHidden, Transaction
 
 Frequency = Literal["monthly", "annual"]
 
@@ -86,7 +89,7 @@ class RecurringPayment:
     category_color: str
     account_name: str
     manual_id: int | None = None  # apuntado a mano (R.6o)
-    account_id: int | None = None  # solo en los apuntados a mano (para editarlos)
+    account_id: int | None = None  # la cuenta (para editarlo)
 
 
 @dataclass
@@ -94,6 +97,7 @@ class RecurringSummary:
     month: str
     monthly_total: Decimal
     items: list[RecurringPayment]
+    hidden_count: int = 0  # detectados que el usuario ha ocultado (R.6o)
 
 
 @dataclass(frozen=True)
@@ -103,6 +107,7 @@ class _Payment:
     description: str
     category_id: int | None
     account_name: str
+    account_id: int | None = None
 
 
 def group_key(description: str) -> str:
@@ -170,6 +175,7 @@ def _detect(
             category_name=name,
             category_color=color,
             account_name=last.account_name,
+            account_id=last.account_id,
         )
     return None
 
@@ -187,6 +193,7 @@ def detect_recurring(
             Transaction.description,
             Transaction.category_id,
             Account.name,
+            Account.id,
         )
         .join(Account, Account.id == Transaction.account_id)
         .where(
@@ -201,14 +208,15 @@ def detect_recurring(
     ).all()
 
     rules = load_rules(db, user_id)
+    hidden = hidden_keys(db, user_id)
     groups: dict[str, list[_Payment]] = defaultdict(list)
-    for day, amount, description, category_id, account_name in rows:
+    for day, amount, description, category_id, account_name, account in rows:
         rule = find_rule(description, rules)
         if is_bizum(description) or (rule is not None and rule.category_id is None):
             continue  # Bizum y conceptos que se dejan por revisar
         key = group_key(description)
-        if key:
-            payment = _Payment(day, -amount, description, category_id, account_name)
+        if key and key not in hidden:
+            payment = _Payment(day, -amount, description, category_id, account_name, account)
             groups[key].append(payment)
 
     categories = {
@@ -227,7 +235,12 @@ def detect_recurring(
         month=month_key(first_day),
         monthly_total=sum((r.monthly_amount for r in items), ZERO),
         items=items,
+        hidden_count=len(hidden),
     )
+
+
+def hidden_keys(db: Session, user_id: int) -> set[str]:
+    return set(db.scalars(select(RecurringHidden.key).where(RecurringHidden.user_id == user_id)))
 
 
 def _manual_payment(
@@ -299,4 +312,5 @@ def with_manual(
         month=summary.month,
         monthly_total=sum((r.monthly_amount for r in items), ZERO),
         items=items,
+        hidden_count=summary.hidden_count,
     )
