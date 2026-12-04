@@ -4,10 +4,12 @@ import { AppShell } from '../AppShell';
 import { AppearanceCard } from '../components/AppearanceCard';
 import { BackupCard } from '../components/BackupCard';
 import { CategorySelect } from '../components/CategorySelect';
+import { FoldTitle } from '../components/FoldTitle';
 import { ScreensCard } from '../components/ScreensCard';
 import { UsersCard } from '../components/UsersCard';
 import { useAuth } from '../auth/AuthContext';
 import { notifyDataChanged, onDataChanged } from '../events';
+import { useFold } from '../hooks/useFold';
 
 const KINDS: { value: CategoryKind; label: string }[] = [
   { value: 'expense', label: 'Gastos' },
@@ -89,6 +91,7 @@ type Run = (action: () => Promise<string | null>) => Promise<boolean>;
 // ---------- Categorías ----------
 
 function CategoriesCard({ categories, run }: { categories: Category[]; run: Run }) {
+  const [open, toggleOpen] = useFold('categories');
   const [name, setName] = useState('');
   const [kind, setKind] = useState<CategoryKind>('expense');
   const [color, setColor] = useState(NEW_COLOR);
@@ -111,58 +114,68 @@ function CategoriesCard({ categories, run }: { categories: Category[]; run: Run 
 
   return (
     <div className="card panel">
-      <h2>Categorías</h2>
-      {KINDS.map(({ value, label }) => (
-        <div key={value} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <h3 className="sub">{label}</h3>
-          <ul className="edit-list">
-            {categories
-              .filter((c) => c.kind === value)
-              .map((c) => (
-                // key con nombre y color: si cambian desde fuera, la fila se reinicia
-                <CategoryRow key={`${c.id}-${c.name}-${c.color}`} category={c} run={run} />
-              ))}
-          </ul>
-        </div>
-      ))}
+      <FoldTitle
+        id="fold-categories"
+        title="Categorías"
+        count={categories.length}
+        open={open}
+        onToggle={toggleOpen}
+      />
+      {open && (
+        <>
+          {KINDS.map(({ value, label }) => (
+            <div key={value} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <h3 className="sub">{label}</h3>
+              <ul className="edit-list">
+                {categories
+                  .filter((c) => c.kind === value)
+                  .map((c) => (
+                    // key con nombre y color: si cambian desde fuera, la fila se reinicia
+                    <CategoryRow key={`${c.id}-${c.name}-${c.color}`} category={c} run={run} />
+                  ))}
+              </ul>
+            </div>
+          ))}
 
-      <form className="add-form" onSubmit={handleCreate} noValidate>
-        <h3 className="sub">Nueva categoría</h3>
-        <div className="row" style={{ flexWrap: 'wrap', alignItems: 'flex-end' }}>
-          <input
-            type="color"
-            className="swatch"
-            aria-label="Color"
-            value={color}
-            onChange={(e) => setColor(e.target.value)}
-          />
-          <div className="field" style={{ flex: '1 1 160px' }}>
-            <label htmlFor="cat-nombre">Nombre</label>
-            <input
-              id="cat-nombre"
-              type="text"
-              maxLength={60}
-              placeholder="Ej. Mascotas"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </div>
-          <div className="field">
-            <label htmlFor="cat-tipo">Tipo</label>
-            <select
-              id="cat-tipo"
-              value={kind}
-              onChange={(e) => setKind(e.target.value as CategoryKind)}
-            >
-              <option value="expense">Gasto</option>
-              <option value="income">Ingreso</option>
-            </select>
-          </div>
-          <button type="submit" className="btn" disabled={busy || name.trim() === ''}>
-            {busy ? 'Creando…' : 'Crear'}
-          </button>
-        </div>
-      </form>
+          <form className="add-form" onSubmit={handleCreate} noValidate>
+            <h3 className="sub">Nueva categoría</h3>
+            <div className="row" style={{ flexWrap: 'wrap', alignItems: 'flex-end' }}>
+              <input
+                type="color"
+                className="swatch"
+                aria-label="Color"
+                value={color}
+                onChange={(e) => setColor(e.target.value)}
+              />
+              <div className="field" style={{ flex: '1 1 160px' }}>
+                <label htmlFor="cat-nombre">Nombre</label>
+                <input
+                  id="cat-nombre"
+                  type="text"
+                  maxLength={60}
+                  placeholder="Ej. Mascotas"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="cat-tipo">Tipo</label>
+                <select
+                  id="cat-tipo"
+                  value={kind}
+                  onChange={(e) => setKind(e.target.value as CategoryKind)}
+                >
+                  <option value="expense">Gasto</option>
+                  <option value="income">Ingreso</option>
+                </select>
+              </div>
+              <button type="submit" className="btn" disabled={busy || name.trim() === ''}>
+                {busy ? 'Creando…' : 'Crear'}
+              </button>
+            </div>
+          </form>
+        </>
+      )}
     </div>
   );
 }

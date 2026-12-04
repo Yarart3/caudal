@@ -22,6 +22,8 @@ import { useDebounced } from '../hooks/useDebounced';
 import { useLookups } from '../hooks/useLookups';
 import { useMonthParam } from '../hooks/useMonthParam';
 import { Eye, Money, MoneyScope } from '../components/MoneyScope';
+import { FoldTitle } from '../components/FoldTitle';
+import { useFold } from '../hooks/useFold';
 
 const PAGE_SIZE = 100;
 const MONTHS = recentMonths(24);
@@ -80,6 +82,7 @@ export function MovementsPage() {
   const navigate = useNavigate();
   const [month, setMonth] = useMonthParam();
   const { lookups, error: lookupError } = useLookups();
+  const [tableOpen, toggleTable] = useFold('movements');
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [chosen, setChosen] = useState<number | null>(loadBank);
   // Bancos de las pestañas de arriba (R.6k): las cuentas con dinero, no las de solo inversión
@@ -237,9 +240,16 @@ export function MovementsPage() {
             <MoneyScope id="tabla-movimientos">
               <section className="card panel">
                 <div className="between">
-                  <h2 className="with-eye">
-                    Movimientos <Eye />
-                  </h2>
+                  <span className="with-eye">
+                    <FoldTitle
+                      id="fold-movements"
+                      title="Movimientos"
+                      count={loaded?.total ?? 0}
+                      open={tableOpen}
+                      onToggle={toggleTable}
+                    />
+                    <Eye />
+                  </span>
                   <button
                     type="button"
                     className="btn btn-sm"
@@ -249,185 +259,194 @@ export function MovementsPage() {
                     + Añadir movimiento
                   </button>
                 </div>
-
-                <div className="filters">
-                  <div className="field grow">
-                    <label htmlFor="f-buscar">Buscar</label>
-                    <input
-                      id="f-buscar"
-                      type="search"
-                      placeholder="Concepto, categoría o nota…"
-                      value={filters.q}
-                      onChange={(e) => set({ q: e.target.value })}
-                    />
-                  </div>
-                  <div className="field">
-                    <label htmlFor="f-mes">Mes</label>
-                    <select
-                      id="f-mes"
-                      value={filters.month}
-                      onChange={(e) => set({ month: e.target.value })}
-                    >
-                      <option value="">Todos</option>
-                      {MONTHS.map((m) => (
-                        <option key={m} value={m}>
-                          {formatMonth(m)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="field">
-                    <label htmlFor="f-categoria">Categoría</label>
-                    <CategorySelect
-                      id="f-categoria"
-                      categories={lookups?.categories ?? []}
-                      value={filters.category}
-                      onChange={(category) => set({ category })}
-                      emptyLabel="Todas"
-                    />
-                  </div>
-                  <div className="field">
-                    <label htmlFor="f-estado">Estado</label>
-                    <select
-                      id="f-estado"
-                      value={filters.status}
-                      onChange={(e) => set({ status: e.target.value as StatusFilter | '' })}
-                    >
-                      <option value="">Todos</option>
-                      {STATUSES.map((s) => (
-                        <option key={s.value} value={s.value}>
-                          {s.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  {(tags.length > 0 || filters.tag) && (
-                    <div className="field">
-                      <label htmlFor="f-etiqueta">Etiqueta</label>
-                      <select
-                        id="f-etiqueta"
-                        value={filters.tag}
-                        onChange={(e) => set({ tag: e.target.value })}
-                      >
-                        <option value="">Todas</option>
-                        {tags.map((t) => (
-                          <option key={t.name} value={t.name}>
-                            {t.name} ({t.transactions})
-                          </option>
-                        ))}
-                      </select>
+                {tableOpen && (
+                  <>
+                    <div className="filters">
+                      <div className="field grow">
+                        <label htmlFor="f-buscar">Buscar</label>
+                        <input
+                          id="f-buscar"
+                          type="search"
+                          placeholder="Concepto, categoría o nota…"
+                          value={filters.q}
+                          onChange={(e) => set({ q: e.target.value })}
+                        />
+                      </div>
+                      <div className="field">
+                        <label htmlFor="f-mes">Mes</label>
+                        <select
+                          id="f-mes"
+                          value={filters.month}
+                          onChange={(e) => set({ month: e.target.value })}
+                        >
+                          <option value="">Todos</option>
+                          {MONTHS.map((m) => (
+                            <option key={m} value={m}>
+                              {formatMonth(m)}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="field">
+                        <label htmlFor="f-categoria">Categoría</label>
+                        <CategorySelect
+                          id="f-categoria"
+                          categories={lookups?.categories ?? []}
+                          value={filters.category}
+                          onChange={(category) => set({ category })}
+                          emptyLabel="Todas"
+                        />
+                      </div>
+                      <div className="field">
+                        <label htmlFor="f-estado">Estado</label>
+                        <select
+                          id="f-estado"
+                          value={filters.status}
+                          onChange={(e) => set({ status: e.target.value as StatusFilter | '' })}
+                        >
+                          <option value="">Todos</option>
+                          {STATUSES.map((s) => (
+                            <option key={s.value} value={s.value}>
+                              {s.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      {(tags.length > 0 || filters.tag) && (
+                        <div className="field">
+                          <label htmlFor="f-etiqueta">Etiqueta</label>
+                          <select
+                            id="f-etiqueta"
+                            value={filters.tag}
+                            onChange={(e) => set({ tag: e.target.value })}
+                          >
+                            <option value="">Todas</option>
+                            {tags.map((t) => (
+                              <option key={t.name} value={t.name}>
+                                {t.name} ({t.transactions})
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
 
-                <div className="between muted" style={{ fontSize: 13 }}>
-                  <span aria-live="polite">
-                    {loading
-                      ? 'Cargando…'
-                      : `${loaded.total} ${loaded.total === 1 ? 'movimiento' : 'movimientos'}`}
-                  </span>
-                  <span className="row no-print" style={{ gap: 12 }}>
-                    {hasFilters && (
-                      <button
-                        type="button"
-                        className="link-btn"
-                        onClick={() => setFilters(NO_FILTERS)}
-                      >
-                        Quitar filtros
+                    <div className="between muted" style={{ fontSize: 13 }}>
+                      <span aria-live="polite">
+                        {loading
+                          ? 'Cargando…'
+                          : `${loaded.total} ${loaded.total === 1 ? 'movimiento' : 'movimientos'}`}
+                      </span>
+                      <span className="row no-print" style={{ gap: 12 }}>
+                        {hasFilters && (
+                          <button
+                            type="button"
+                            className="link-btn"
+                            onClick={() => setFilters(NO_FILTERS)}
+                          >
+                            Quitar filtros
+                          </button>
+                        )}
+                        {!loading && loaded.total > 0 && (
+                          <a className="link-btn" href={api.exportTransactionsUrl(query)} download>
+                            Exportar a Excel
+                          </a>
+                        )}
+                      </span>
+                    </div>
+
+                    {!loading && loaded.items.length === 0 ? (
+                      <p className="muted">
+                        {hasFilters
+                          ? 'Ningún movimiento con estos filtros.'
+                          : 'Todavía no hay movimientos. Importa un extracto o añade uno a mano.'}
+                      </p>
+                    ) : (
+                      <div style={{ overflowX: 'auto' }}>
+                        <table style={{ minWidth: 680 }} aria-busy={loading}>
+                          <thead>
+                            <tr>
+                              <th>Fecha</th>
+                              <th>Cuenta</th>
+                              <th>Concepto</th>
+                              <th>Categoría</th>
+                              <th className="r">Importe</th>
+                              <th className="r">
+                                <span className="sr-only">Acciones</span>
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody style={{ opacity: loading ? 0.5 : 1 }}>
+                            {(loaded?.items ?? []).map((tx) => (
+                              <tr key={tx.id}>
+                                <td className="muted tnum" style={{ whiteSpace: 'nowrap' }}>
+                                  {formatDate(tx.date)}
+                                </td>
+                                <td className="muted">{accountName(tx.account_id)}</td>
+                                <td style={{ fontWeight: 600 }}>
+                                  {tx.description}
+                                  {tx.tags.length > 0 && (
+                                    <span className="tag-list" style={{ marginTop: 4 }}>
+                                      {tx.tags.map((t) => (
+                                        <span key={t} className="tag">
+                                          {t}
+                                        </span>
+                                      ))}
+                                    </span>
+                                  )}
+                                  {tx.note && <span className="tx-note">{tx.note}</span>}
+                                </td>
+                                <td>
+                                  <span className="row" style={{ gap: 6, display: 'inline-flex' }}>
+                                    {categoryName(tx.category_id) ??
+                                      (tx.is_internal_transfer ? (
+                                        ''
+                                      ) : (
+                                        <span className="muted">—</span>
+                                      ))}
+                                    <StatusBadge tx={tx} />
+                                  </span>
+                                </td>
+                                <td
+                                  className="r tnum"
+                                  style={{
+                                    fontWeight: 700,
+                                    whiteSpace: 'nowrap',
+                                    color: tx.is_internal_transfer
+                                      ? 'var(--muted)'
+                                      : Number(tx.amount) > 0
+                                        ? 'var(--good)'
+                                        : 'var(--ink)',
+                                  }}
+                                >
+                                  <Money>{() => formatSigned(tx.amount)}</Money>
+                                </td>
+                                <td className="r">
+                                  <button
+                                    type="button"
+                                    className="btn btn-sm"
+                                    onClick={() => setEditing(tx)}
+                                    disabled={!lookups}
+                                    aria-label={`Editar ${tx.description}`}
+                                  >
+                                    Editar
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+
+                    {!loading && loaded.items.length < loaded.total && (
+                      <button type="button" className="btn" onClick={loadMore} disabled={moreBusy}>
+                        {moreBusy
+                          ? 'Cargando…'
+                          : `Ver más (${loaded.total - loaded.items.length} más)`}
                       </button>
                     )}
-                    {!loading && loaded.total > 0 && (
-                      <a className="link-btn" href={api.exportTransactionsUrl(query)} download>
-                        Exportar a Excel
-                      </a>
-                    )}
-                  </span>
-                </div>
-
-                {!loading && loaded.items.length === 0 ? (
-                  <p className="muted">
-                    {hasFilters
-                      ? 'Ningún movimiento con estos filtros.'
-                      : 'Todavía no hay movimientos. Importa un extracto o añade uno a mano.'}
-                  </p>
-                ) : (
-                  <div style={{ overflowX: 'auto' }}>
-                    <table style={{ minWidth: 680 }} aria-busy={loading}>
-                      <thead>
-                        <tr>
-                          <th>Fecha</th>
-                          <th>Cuenta</th>
-                          <th>Concepto</th>
-                          <th>Categoría</th>
-                          <th className="r">Importe</th>
-                          <th className="r">
-                            <span className="sr-only">Acciones</span>
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody style={{ opacity: loading ? 0.5 : 1 }}>
-                        {(loaded?.items ?? []).map((tx) => (
-                          <tr key={tx.id}>
-                            <td className="muted tnum" style={{ whiteSpace: 'nowrap' }}>
-                              {formatDate(tx.date)}
-                            </td>
-                            <td className="muted">{accountName(tx.account_id)}</td>
-                            <td style={{ fontWeight: 600 }}>
-                              {tx.description}
-                              {tx.tags.length > 0 && (
-                                <span className="tag-list" style={{ marginTop: 4 }}>
-                                  {tx.tags.map((t) => (
-                                    <span key={t} className="tag">
-                                      {t}
-                                    </span>
-                                  ))}
-                                </span>
-                              )}
-                              {tx.note && <span className="tx-note">{tx.note}</span>}
-                            </td>
-                            <td>
-                              <span className="row" style={{ gap: 6, display: 'inline-flex' }}>
-                                {categoryName(tx.category_id) ??
-                                  (tx.is_internal_transfer ? '' : <span className="muted">—</span>)}
-                                <StatusBadge tx={tx} />
-                              </span>
-                            </td>
-                            <td
-                              className="r tnum"
-                              style={{
-                                fontWeight: 700,
-                                whiteSpace: 'nowrap',
-                                color: tx.is_internal_transfer
-                                  ? 'var(--muted)'
-                                  : Number(tx.amount) > 0
-                                    ? 'var(--good)'
-                                    : 'var(--ink)',
-                              }}
-                            >
-                              <Money>{() => formatSigned(tx.amount)}</Money>
-                            </td>
-                            <td className="r">
-                              <button
-                                type="button"
-                                className="btn btn-sm"
-                                onClick={() => setEditing(tx)}
-                                disabled={!lookups}
-                                aria-label={`Editar ${tx.description}`}
-                              >
-                                Editar
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-
-                {!loading && loaded.items.length < loaded.total && (
-                  <button type="button" className="btn" onClick={loadMore} disabled={moreBusy}>
-                    {moreBusy ? 'Cargando…' : `Ver más (${loaded.total - loaded.items.length} más)`}
-                  </button>
+                  </>
                 )}
               </section>
             </MoneyScope>

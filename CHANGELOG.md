@@ -2,6 +2,10 @@
 
 Aquí se apunta qué se hace en cada fase. El formato está en `CLAUDE.md` (sección 9).
 
+## [Sin publicar] · Fase R, R.6n: más desplegables (2026-12-04)
+### Cambiado
+- «Categorías» en Ajustes y la lista de «Movimientos» se pliegan como Operaciones o Productos, con su número al lado. Cada navegador recuerda si se dejaron abiertas (`hooks/useFold.ts`); la primera vez, cerradas.
+
 ## [Sin publicar] · Fase R, R.6m: pantallas configurables (2026-12-04)
 ### Añadido
 - **Ajustes → Pantallas:** para Patrimonio, Movimientos e Inversiones, qué indicadores y tarjetas se ven (casilla) y en qué orden (▲▼), y «Volver al orden de fábrica». Se guarda al momento en el servidor, por usuario: vale en el móvil y en el ordenador.
