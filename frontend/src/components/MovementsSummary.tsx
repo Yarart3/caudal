@@ -1,7 +1,7 @@
 import { useCallback, type ReactNode } from 'react';
 import { api } from '../api';
 import { useDashboard } from '../hooks/useDashboard';
-import { addMonths, formatEur, monthName } from '../format';
+import { addMonths, formatEur, formatSigned, monthName } from '../format';
 import { Blocks } from './Blocks';
 import { Donut, IncomeExpenseChart } from './Charts';
 import { Kpi } from './Kpi';
@@ -65,6 +65,14 @@ export function MovementsSummary({
                   : `${change > 0 ? '+' : ''}${change} % vs ${previous}`
               }
               color="var(--exp-text)"
+            />
+          ),
+          balance: (
+            <Kpi
+              label="Balance del mes"
+              value={() => formatSigned(data.savings)}
+              hint={() => `Desde enero: ${formatSigned(data.year_savings)}`}
+              color={Number(data.savings) >= 0 ? 'var(--good)' : 'var(--bad)'}
             />
           ),
           recurrentes: <RecurringCard month={data.month} accountId={accountId} />,

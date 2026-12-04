@@ -70,6 +70,7 @@ class CashflowOut(BaseModel):
     expense: Decimal
     savings: Decimal
     savings_rate: int | None
+    year_savings: Decimal
     previous_expense: Decimal
     expense_change: int | None
     history: list[CashflowMonthOut]

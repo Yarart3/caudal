@@ -247,6 +247,7 @@ export type Cashflow = {
   expense: string; // en positivo
   savings: string;
   savings_rate: number | null; // % entero; null si no hay ingresos
+  year_savings: string; // ingresos − gastos desde enero (R.6o)
   previous_expense: string;
   expense_change: number | null; // % frente al mes anterior; null si el anterior no tiene gastos
   history: CashflowMonth[];
@@ -305,7 +306,21 @@ export type RecurringPayment = {
   category_name: string;
   category_color: string;
   account_name: string;
+  manual_id: number | null; // apuntado a mano (R.6o)
+  account_id: number | null; // solo en los apuntados a mano
 };
+
+// Pagos recurrentes apuntados a mano (R.6o)
+export type ManualRecurring = {
+  id: number;
+  name: string;
+  amount: string; // en positivo
+  frequency: 'monthly' | 'annual';
+  start_date: string; // primer cobro
+  account_id: number | null;
+  category_id: number | null;
+};
+export type ManualRecurringIn = Omit<ManualRecurring, 'id'>;
 
 export type RecurringSummary = {
   month: string;
@@ -699,6 +714,12 @@ export const api = {
   saveBudgets: (items: BudgetChange[], month?: string) =>
     request<Budgets>(`/api/budgets${queryString({ month })}`, { method: 'PUT', body: { items } }),
   alerts: (month?: string) => request<Alerts>(`/api/alerts${queryString({ month })}`),
+  createManualRecurring: (item: ManualRecurringIn) =>
+    request<ManualRecurring>('/api/recurring/manual', { method: 'POST', body: item }),
+  updateManualRecurring: (id: number, item: ManualRecurringIn) =>
+    request<ManualRecurring>(`/api/recurring/manual/${id}`, { method: 'PATCH', body: item }),
+  deleteManualRecurring: (id: number) =>
+    request<void>(`/api/recurring/manual/${id}`, { method: 'DELETE' }),
   recurring: (month?: string, accountId?: number | null) =>
     request<RecurringSummary>(
       `/api/recurring${queryString({ month, account_id: accountId ?? undefined })}`,

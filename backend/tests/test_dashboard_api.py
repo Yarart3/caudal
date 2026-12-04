@@ -175,6 +175,7 @@ def test_cashflow_with_samples(gerard: TestClient, samples: dict[str, int]) -> N
     assert data["month"] == "2026-09"
     assert (data["income"], data["expense"], data["savings"]) == ("152.00", "107.32", "44.68")
     assert data["savings_rate"] == 29  # 44,68 / 152,00 = 29,4 %
+    assert data["year_savings"] == "44.68"  # R.6o: desde enero (solo hay septiembre)
     assert data["cash_total"] == "214.68"
     assert (data["previous_expense"], data["expense_change"]) == ("0.00", None)
 

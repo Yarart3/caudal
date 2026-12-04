@@ -36,6 +36,7 @@ export const SCREENS: { screen: Screen; title: string; blocks: BlockDef[] }[] = 
     blocks: [
       { id: 'ingresos', label: 'Ingresos del mes', size: 'kpi', visible: true },
       { id: 'gastos', label: 'Gastos del mes', size: 'kpi', visible: true },
+      { id: 'balance', label: 'Balance del mes', size: 'kpi', visible: true },
       { id: 'recurrentes', label: 'Pagos recurrentes', size: 'kpi', visible: true },
       { id: 'ingresos-gastos', label: 'Ingresos vs gastos', size: 'two-thirds', visible: true },
       { id: 'categorias', label: 'Gasto por categoría', size: 'third', visible: true },

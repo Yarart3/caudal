@@ -115,6 +115,8 @@ def test_monthly_payment_is_detected(gerard: TestClient, db: Session, account: A
         "category_name": "Sin categoría",
         "category_color": "#8A9099",
         "account_name": "imagin",
+        "manual_id": None,
+        "account_id": None,
     }
 
 

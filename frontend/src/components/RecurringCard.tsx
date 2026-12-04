@@ -1,8 +1,9 @@
-import { useCallback } from 'react';
-import { api } from '../api';
+import { useCallback, useState } from 'react';
+import { api, type RecurringPayment } from '../api';
 import { formatDate, formatEur, formatEurRounded } from '../format';
 import { useDashboard } from '../hooks/useDashboard';
 import { useMoneyHidden } from '../privacy';
+import { ManualRecurringDialog } from './ManualRecurringDialog';
 import { Eye, MoneyScope } from './MoneyScope';
 
 type Props = { month?: string; accountId: number | null };
@@ -19,7 +20,8 @@ export function RecurringCard(props: Props) {
 /**
  * Pagos recurrentes detectados en los extractos (DISENO 8.4): suscripciones, recibos, seguros…
  * Va en la fila de indicadores de Movimientos (R.6l): el total al mes en grande y debajo la
- * lista, que se desliza si hay muchos. Sigue al banco elegido arriba.
+ * lista, que se desliza si hay muchos. Sigue al banco elegido arriba. Con «+» se apunta uno a
+ * mano (R.6o); los apuntados a mano llevan «a mano» y se editan pulsándolos.
  */
 function RecurringCardBody({ month, accountId }: Props) {
   useMoneyHidden();
@@ -27,13 +29,42 @@ function RecurringCardBody({ month, accountId }: Props) {
   const load = useCallback((m?: string) => api.recurring(m, accountId), [accountId]);
   const { data, error } = useDashboard(load, month);
   const items = data?.items ?? [];
+  // null = cerrado; 'new' = añadir; un pago = editarlo
+  const [editing, setEditing] = useState<RecurringPayment | 'new' | null>(null);
 
   return (
     <div className="card panel kpi">
       <span className="between kpi-head">
         <span className="muted kpi-label">Pagos recurrentes</span>
-        <Eye />
+        <span className="row" style={{ gap: 2 }}>
+          <button
+            type="button"
+            className="eye-btn no-print"
+            onClick={() => setEditing('new')}
+            aria-label="Añadir un pago recurrente a mano"
+            title="Añadir un pago recurrente a mano"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+          <Eye />
+        </span>
       </span>
+      {editing !== null && (
+        <ManualRecurringDialog
+          item={editing === 'new' ? undefined : editing}
+          accountId={accountId}
+          onClose={() => setEditing(null)}
+        />
+      )}
       {error ? (
         <span className="err" role="alert" style={{ fontSize: 13 }}>
           {error}
@@ -47,7 +78,7 @@ function RecurringCardBody({ month, accountId }: Props) {
             className="muted kpi-hint"
             title="Hacen falta al menos 3 meses seguidos de un mismo cobro (2 años para los anuales)"
           >
-            Ninguno detectado todavía
+            Ninguno detectado todavía · pulsa + para añadir uno
           </span>
         </>
       ) : (
@@ -63,12 +94,28 @@ function RecurringCardBody({ month, accountId }: Props) {
             {items.map((item) => (
               <li
                 key={item.key}
-                title={`${item.category_name} · ${item.account_name} · ${
+                title={`${item.category_name}${item.account_name ? ` · ${item.account_name}` : ''} · ${
                   item.frequency === 'monthly' ? 'mensual' : 'anual'
                 } · próximo ${formatDate(item.next_date)}`}
               >
                 <span className="recurring-name">
-                  {item.description}
+                  {item.manual_id != null ? (
+                    <button
+                      type="button"
+                      className="link-btn"
+                      onClick={() => setEditing(item)}
+                      title="Editar o quitar"
+                    >
+                      {item.description}
+                    </button>
+                  ) : (
+                    item.description
+                  )}
+                  {item.manual_id != null && (
+                    <span className="muted" style={{ fontSize: 11, marginLeft: 6 }}>
+                      a mano
+                    </span>
+                  )}
                   {item.is_new && (
                     <span
                       className="badge"

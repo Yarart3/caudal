@@ -303,6 +303,7 @@ class Cashflow:
     expense: Decimal  # en positivo
     savings: Decimal
     savings_rate: int | None  # % de los ingresos que se ahorra; None sin ingresos
+    year_savings: Decimal  # ingresos − gastos desde enero hasta el final del mes (R.6o)
     previous_expense: Decimal
     expense_change: int | None  # % respecto al mes anterior; None si el anterior es 0
     history: list[CashflowMonth]
@@ -368,6 +369,10 @@ def cashflow(db: Session, user_id: int, first_day: date, account_id: int | None 
         ZERO,
     )
     savings = current.income - current.expense
+    year = _income_expense_by_month(
+        db, user_id, first_day.replace(month=1), first_day, account_id
+    ).values()
+    year_savings = sum((income - expense for income, expense in year), ZERO)
     return Cashflow(
         month=current.month,
         cash_total=_money(cash_total),
@@ -375,6 +380,7 @@ def cashflow(db: Session, user_id: int, first_day: date, account_id: int | None 
         expense=current.expense,
         savings=_money(savings),
         savings_rate=_percent(savings, current.income),
+        year_savings=_money(year_savings),
         previous_expense=previous.expense,
         expense_change=_percent(current.expense - previous.expense, previous.expense),
         history=history,

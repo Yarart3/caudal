@@ -21,6 +21,11 @@
 
 El importe es el del último pago (si una suscripción sube de precio, se ve el precio nuevo) y el
 total al mes suma los mensuales y los anuales divididos entre 12.
+
+Además (R.6o), los **apuntados a mano** (`manual_recurring`), para lo que la detección no ve:
+salen desde el mes de su primer cobro, se suman al total y se marcan con `manual_id`. Solo en
+la tarjeta «Pagos recurrentes» (`with_manual`): los avisos y la previsión siguen usando solo lo
+detectado, porque sale de movimientos de verdad.
 """
 
 from collections import defaultdict
@@ -36,7 +41,7 @@ from sqlalchemy.orm import Session
 from app.categories.rules import find_rule, is_bizum, load_rules
 from app.dashboard.months import add_months, month_end, month_key
 from app.importers.base import normalize_text
-from app.models import Account, Category, Transaction
+from app.models import Account, Category, ManualRecurring, Transaction
 
 Frequency = Literal["monthly", "annual"]
 
@@ -80,6 +85,8 @@ class RecurringPayment:
     category_name: str
     category_color: str
     account_name: str
+    manual_id: int | None = None  # apuntado a mano (R.6o)
+    account_id: int | None = None  # solo en los apuntados a mano (para editarlos)
 
 
 @dataclass
@@ -218,6 +225,78 @@ def detect_recurring(
     items.sort(key=lambda r: (-r.monthly_amount, r.key))
     return RecurringSummary(
         month=month_key(first_day),
+        monthly_total=sum((r.monthly_amount for r in items), ZERO),
+        items=items,
+    )
+
+
+def _manual_payment(
+    item: ManualRecurring, first_day: date, today: date, categories: dict, accounts: dict
+) -> RecurringPayment | None:
+    end = month_end(first_day)
+    if item.start_date > end:
+        return None
+    months = 1 if item.frequency == "monthly" else 12
+    # El próximo cobro desde hoy (si se mira el mes actual) o desde el día 1 del mes elegido
+    reference = max(first_day, today) if first_day <= today <= end else first_day
+    last = item.start_date
+    count = 0
+    charge = item.start_date
+    while charge < reference:
+        last = charge
+        count += 1
+        charge = _same_day(item.start_date, months * count)
+    name, color = categories.get(item.category_id, UNCATEGORIZED)
+    monthly = item.amount if months == 1 else item.amount / months
+    return RecurringPayment(
+        key=f"manual-{item.id}",
+        description=item.name,
+        frequency="monthly" if months == 1 else "annual",
+        amount=item.amount,
+        monthly_amount=monthly.quantize(CENTS),
+        occurrences=count,
+        first_date=item.start_date,
+        last_date=last,
+        next_date=charge,
+        detected_on=item.start_date,
+        is_new=False,
+        category_id=item.category_id,
+        category_name=name,
+        category_color=color,
+        account_name=accounts.get(item.account_id, ""),
+        manual_id=item.id,
+        account_id=item.account_id,
+    )
+
+
+def with_manual(
+    db: Session, user_id: int, first_day: date, today: date, account_id: int | None = None
+) -> RecurringSummary:
+    """Lo detectado más lo apuntado a mano (con `account_id`, solo los de esa cuenta)."""
+    summary = detect_recurring(db, user_id, first_day, account_id)
+    query = select(ManualRecurring).where(ManualRecurring.user_id == user_id)
+    if account_id is not None:
+        query = query.where(ManualRecurring.account_id == account_id)
+    manual = list(db.scalars(query))
+    if not manual:
+        return summary
+    categories = {
+        cat_id: (name, color or UNCATEGORIZED[1])
+        for cat_id, name, color in db.execute(
+            select(Category.id, Category.name, Category.color).where(Category.user_id == user_id)
+        )
+    }
+    accounts = dict(
+        db.execute(select(Account.id, Account.name).where(Account.user_id == user_id)).all()
+    )
+    extra = [
+        found
+        for item in manual
+        if (found := _manual_payment(item, first_day, today, categories, accounts)) is not None
+    ]
+    items = sorted(summary.items + extra, key=lambda r: (-r.monthly_amount, r.key))
+    return RecurringSummary(
+        month=summary.month,
         monthly_total=sum((r.monthly_amount for r in items), ZERO),
         items=items,
     )

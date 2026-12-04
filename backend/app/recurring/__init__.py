@@ -6,6 +6,14 @@ from app.recurring.service import (
     RecurringSummary,
     detect_recurring,
     group_key,
+    with_manual,
 )
 
-__all__ = ["Frequency", "RecurringPayment", "RecurringSummary", "detect_recurring", "group_key"]
+__all__ = [
+    "Frequency",
+    "RecurringPayment",
+    "RecurringSummary",
+    "detect_recurring",
+    "group_key",
+    "with_manual",
+]
