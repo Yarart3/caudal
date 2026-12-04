@@ -1170,6 +1170,53 @@ button.tag {
   border-radius: 3px 3px 0 0;
 }
 
+/* Etiqueta de un mes en «Ingresos vs gastos» (al pasar el ratón o tocarlo) */
+.bar-col[role='button'] {
+  position: relative;
+  cursor: pointer;
+  outline: none;
+}
+
+.bar-col[role='button']:focus-visible .bar-pair {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.bars.has-active .bar-col:not(.active) .bar-pair div {
+  opacity: 0.4;
+}
+
+.bar-tip {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  pointer-events: none;
+}
+
+.bar-tip.center {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.bar-tip.left {
+  left: 0;
+}
+
+.bar-tip.right {
+  right: 0;
+}
+
 .stackbar {
   display: flex;
   flex-direction: column;

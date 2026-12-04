@@ -1,6 +1,12 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { AccountBalance, CashflowMonth, NetWorthMonth } from '../api';
-import { formatEur, formatEurRounded, formatMonth, formatMonthShort } from '../format';
+import {
+  formatEur,
+  formatEurRounded,
+  formatMonth,
+  formatMonthShort,
+  formatSigned,
+} from '../format';
 import { useMoneyHidden } from '../privacy';
 import { Eye, MoneyScope } from './MoneyScope';
 
@@ -37,11 +43,19 @@ export function IncomeExpenseChart(props: { history: CashflowMonth[] }) {
   );
 }
 
-/** Ingresos vs gastos, 12 meses (pestaña Movimientos). El último es el mes elegido. */
+/**
+ * Ingresos vs gastos, 12 meses (pestaña Movimientos). El último es el mes elegido.
+ * Al pasar el ratón por un mes, o al tocarlo (móvil), sale una etiqueta con sus cifras;
+ * el toque la deja fija hasta tocar otra vez el mismo mes.
+ */
 function IncomeExpenseChartBody({ history }: { history: CashflowMonth[] }) {
   useMoneyHidden();
+  const [hover, setHover] = useState<number | null>(null);
+  const [pinned, setPinned] = useState<number | null>(null);
   const max = Math.max(...history.flatMap((m) => [toNumber(m.income), toNumber(m.expense)]), 0);
   const last = history.length - 1;
+  const active = hover ?? pinned;
+  const toggle = (i: number) => setPinned((p) => (p === i ? null : i));
   return (
     <div className="card panel">
       <div className="between">
@@ -55,32 +69,68 @@ function IncomeExpenseChartBody({ history }: { history: CashflowMonth[] }) {
           ]}
         />
       </div>
-      <div className="bars" role="img" aria-label="Ingresos y gastos de los últimos 12 meses">
-        {history.map((m, i) => (
-          <div
-            key={m.month}
-            className="bar-col"
-            title={`${formatMonth(m.month)}: ingresos ${formatEur(m.income)} · gastos ${formatEur(m.expense)}`}
-          >
-            <div className="bar-pair">
-              <div
-                style={{
-                  height: Math.max(2, height(toNumber(m.income), max, BAR_HEIGHT)),
-                  background: 'var(--accent)',
-                }}
-              />
-              <div
-                style={{
-                  height: Math.max(2, height(toNumber(m.expense), max, BAR_HEIGHT)),
-                  background: 'var(--exp)',
-                }}
-              />
+      <div
+        className={active === null ? 'bars' : 'bars has-active'}
+        role="group"
+        aria-label="Ingresos y gastos de los últimos 12 meses"
+        onPointerLeave={() => setHover(null)}
+      >
+        {history.map((m, i) => {
+          const balance = (Number(m.income) - Number(m.expense)).toFixed(2);
+          const side = i < 2 ? 'left' : i > last - 2 ? 'right' : 'center';
+          return (
+            <div
+              key={m.month}
+              className={i === active ? 'bar-col active' : 'bar-col'}
+              role="button"
+              tabIndex={0}
+              aria-pressed={i === pinned}
+              aria-label={`${formatMonth(m.month)}: ingresos ${formatEur(m.income)}, gastos ${formatEur(m.expense)}`}
+              onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(i)}
+              onClick={() => toggle(i)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  toggle(i);
+                }
+              }}
+            >
+              {i === active && (
+                <div className={`bar-tip ${side}`} aria-hidden="true">
+                  <strong>{formatMonth(m.month)}</strong>
+                  <span className="row" style={{ gap: 6 }}>
+                    <span className="dot" style={{ background: 'var(--accent)' }} />
+                    Ingresos <span className="tnum">{formatEur(m.income)}</span>
+                  </span>
+                  <span className="row" style={{ gap: 6 }}>
+                    <span className="dot" style={{ background: 'var(--exp)' }} />
+                    Gastos <span className="tnum">{formatEur(m.expense)}</span>
+                  </span>
+                  <span className="muted">
+                    Diferencia <span className="tnum">{formatSigned(balance)}</span>
+                  </span>
+                </div>
+              )}
+              <div className="bar-pair">
+                <div
+                  style={{
+                    height: Math.max(2, height(toNumber(m.income), max, BAR_HEIGHT)),
+                    background: 'var(--accent)',
+                  }}
+                />
+                <div
+                  style={{
+                    height: Math.max(2, height(toNumber(m.expense), max, BAR_HEIGHT)),
+                    background: 'var(--exp)',
+                  }}
+                />
+              </div>
+              <span className={i === last ? 'bar-label on' : 'bar-label'}>
+                {formatMonthShort(m.month)}
+              </span>
             </div>
-            <span className={i === last ? 'bar-label on' : 'bar-label'}>
-              {formatMonthShort(m.month)}
-            </span>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
