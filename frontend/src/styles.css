@@ -1094,6 +1094,17 @@ button.tag {
   gap: 8px;
 }
 
+/* Lápiz y papelera de los recurrentes apuntados a mano (R.6o) */
+.eye-btn.rec-btn {
+  width: 24px;
+  height: 24px;
+}
+
+.eye-btn.rec-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
 .recurring-name {
   min-width: 0;
   overflow: hidden;

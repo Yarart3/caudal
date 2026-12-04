@@ -21,7 +21,8 @@ export function RecurringCard(props: Props) {
  * Pagos recurrentes detectados en los extractos (DISENO 8.4): suscripciones, recibos, seguros…
  * Va en la fila de indicadores de Movimientos (R.6l): el total al mes en grande y debajo la
  * lista, que se desliza si hay muchos. Sigue al banco elegido arriba. Con «+» se apunta uno a
- * mano (R.6o); los apuntados a mano llevan «a mano» y se editan pulsándolos.
+ * mano (R.6o); los apuntados a mano llevan «a mano» y un lápiz y una papelera para editarlos o
+ * borrarlos.
  */
 function RecurringCardBody({ month, accountId }: Props) {
   useMoneyHidden();
@@ -29,8 +30,10 @@ function RecurringCardBody({ month, accountId }: Props) {
   const load = useCallback((m?: string) => api.recurring(m, accountId), [accountId]);
   const { data, error } = useDashboard(load, month);
   const items = data?.items ?? [];
-  // null = cerrado; 'new' = añadir; un pago = editarlo
-  const [editing, setEditing] = useState<RecurringPayment | 'new' | null>(null);
+  // null = cerrado; 'new' = añadir; un pago = editarlo o (remove) borrarlo
+  const [editing, setEditing] = useState<
+    { item: RecurringPayment; remove: boolean } | 'new' | null
+  >(null);
 
   return (
     <div className="card panel kpi">
@@ -60,7 +63,8 @@ function RecurringCardBody({ month, accountId }: Props) {
       </span>
       {editing !== null && (
         <ManualRecurringDialog
-          item={editing === 'new' ? undefined : editing}
+          item={editing === 'new' ? undefined : editing.item}
+          remove={editing !== 'new' && editing.remove}
           accountId={accountId}
           onClose={() => setEditing(null)}
         />
@@ -99,18 +103,7 @@ function RecurringCardBody({ month, accountId }: Props) {
                 } · próximo ${formatDate(item.next_date)}`}
               >
                 <span className="recurring-name">
-                  {item.manual_id != null ? (
-                    <button
-                      type="button"
-                      className="link-btn"
-                      onClick={() => setEditing(item)}
-                      title="Editar o quitar"
-                    >
-                      {item.description}
-                    </button>
-                  ) : (
-                    item.description
-                  )}
+                  {item.description}
                   {item.manual_id != null && (
                     <span className="muted" style={{ fontSize: 11, marginLeft: 6 }}>
                       a mano
@@ -125,9 +118,54 @@ function RecurringCardBody({ month, accountId }: Props) {
                     </span>
                   )}
                 </span>
-                <span className="num" style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
-                  {formatEur(item.amount)}
-                  {item.frequency === 'annual' ? '/año' : ''}
+                <span className="row" style={{ gap: 2, flexWrap: 'nowrap' }}>
+                  <span className="num" style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
+                    {formatEur(item.amount)}
+                    {item.frequency === 'annual' ? '/año' : ''}
+                  </span>
+                  {item.manual_id != null && (
+                    <>
+                      <button
+                        type="button"
+                        className="eye-btn rec-btn no-print"
+                        onClick={() => setEditing({ item, remove: false })}
+                        aria-label={`Editar «${item.description}»`}
+                        title="Editar"
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M4 20h4L19 9l-4-4L4 16z" />
+                          <path d="M13 7l4 4" />
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        className="eye-btn rec-btn no-print"
+                        onClick={() => setEditing({ item, remove: true })}
+                        aria-label={`Borrar «${item.description}»`}
+                        title="Borrar"
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
+                        </svg>
+                      </button>
+                    </>
+                  )}
                 </span>
               </li>
             ))}

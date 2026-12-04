@@ -13,12 +13,15 @@ import { Modal } from './Modal';
 export function ManualRecurringDialog({
   item,
   accountId,
+  remove = false,
   onClose,
 }: {
   /** El que se edita (solo los apuntados a mano); sin él, uno nuevo */
   item?: RecurringPayment;
   /** La cuenta elegida arriba en Movimientos: la de por defecto al añadir */
   accountId: number | null;
+  /** Abrir directamente en «¿Borrar?» (la papelera de la lista) */
+  remove?: boolean;
   onClose: () => void;
 }) {
   const { lookups } = useLookups();
@@ -30,7 +33,7 @@ export function ManualRecurringDialog({
   const [category, setCategory] = useState<number | null>(item?.category_id ?? null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(remove);
 
   const parsed = parseEsAmount(amount);
   const spending = lookups?.accounts.filter((a) => a.kind !== 'investment') ?? [];
@@ -70,9 +73,9 @@ export function ManualRecurringDialog({
   const id = item?.manual_id;
   if (confirmDelete && id != null) {
     return (
-      <Modal title="Quitar pago recurrente" onClose={onClose}>
+      <Modal title="Borrar pago recurrente" onClose={onClose}>
         <p>
-          ¿Quitar «{item?.description}» de tus pagos recurrentes? Solo se quita de la lista: tus
+          ¿Borrar «{item?.description}» de tus pagos recurrentes? Solo se quita de la lista: tus
           movimientos no cambian.
         </p>
         {error && (
@@ -87,9 +90,13 @@ export function ManualRecurringDialog({
             disabled={busy}
             onClick={() => act(() => api.deleteManualRecurring(id))}
           >
-            {busy ? 'Quitando…' : 'Quitar'}
+            {busy ? 'Borrando…' : 'Borrar'}
           </button>
-          <button type="button" className="btn" onClick={() => setConfirmDelete(false)}>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => (remove ? onClose() : setConfirmDelete(false))}
+          >
             Cancelar
           </button>
         </div>
@@ -189,7 +196,7 @@ export function ManualRecurringDialog({
               onClick={() => setConfirmDelete(true)}
               disabled={busy}
             >
-              Quitar de la lista
+              Borrar
             </button>
           )}
         </div>
