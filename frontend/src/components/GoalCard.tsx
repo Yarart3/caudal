@@ -13,7 +13,7 @@ const DEFAULT_NAME = 'Objetivo de patrimonio';
 /** Con su propio ojo para el dinero (R.6i) */
 export function GoalCard(props: { month?: string }) {
   return (
-    <MoneyScope>
+    <MoneyScope id="GoalCard">
       <GoalCardBody {...props} />
     </MoneyScope>
   );

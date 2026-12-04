@@ -18,7 +18,7 @@ const STATUS: Record<BudgetStatus, { label: string; text: string; bar: string }>
 /** Con su propio ojo para el dinero (R.6i) */
 export function BudgetsCard(props: { month?: string }) {
   return (
-    <MoneyScope>
+    <MoneyScope id="BudgetsCard">
       <BudgetsCardBody {...props} />
     </MoneyScope>
   );

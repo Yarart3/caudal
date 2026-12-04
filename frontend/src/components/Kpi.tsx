@@ -11,7 +11,7 @@ type Text = string | (() => string);
 export function Kpi(props: { label: string; value: Text; hint: Text; color?: string }) {
   const money = typeof props.value === 'function' || typeof props.hint === 'function';
   return money ? (
-    <MoneyScope>
+    <MoneyScope id={`kpi-${props.label}`}>
       <KpiBody {...props} eye />
     </MoneyScope>
   ) : (

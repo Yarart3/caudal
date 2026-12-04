@@ -15,7 +15,7 @@ const COLORS: Record<AlertLevel, { background: string; color: string }> = {
 /** Con su propio ojo para el dinero (R.6i) */
 export function AlertsCard(props: { month?: string }) {
   return (
-    <MoneyScope>
+    <MoneyScope id="AlertsCard">
       <AlertsCardBody {...props} />
     </MoneyScope>
   );

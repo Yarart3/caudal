@@ -408,7 +408,7 @@ const FIRST_OPERATIONS = 10;
 /** Con su propio ojo para el dinero (R.6i) */
 function OperationsCard(props: Parameters<typeof OperationsCardBody>[0]) {
   return (
-    <MoneyScope>
+    <MoneyScope id="OperationsCard">
       <OperationsCardBody {...props} />
     </MoneyScope>
   );

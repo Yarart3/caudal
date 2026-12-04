@@ -106,7 +106,7 @@ def _accounts(db: Session, user_id: int) -> list[Account]:
 
 
 def _income_expense_by_month(
-    db: Session, user_id: int, first: date, last: date
+    db: Session, user_id: int, first: date, last: date, account_id: int | None = None
 ) -> dict[str, tuple[Decimal, Decimal]]:
     """{«AAAA-MM»: (ingresos, gastos)} entre dos meses, sin internas. Gastos en positivo."""
     month = func.to_char(Transaction.date, "YYYY-MM")
@@ -122,6 +122,7 @@ def _income_expense_by_month(
             Transaction.is_internal_transfer.is_(False),
             Transaction.date >= first,
             Transaction.date <= month_end(last),
+            *_only(account_id),
         )
         .group_by(month)
     ).all()
@@ -250,9 +251,16 @@ class Cashflow:
 UNCATEGORIZED = ("Sin categoría", "#8A9099")
 
 
-def cashflow(db: Session, user_id: int, first_day: date) -> Cashflow:
+def _only(account_id: int | None) -> list:
+    """Filtro de una sola cuenta (R.6k), o ninguno."""
+    return [] if account_id is None else [Transaction.account_id == account_id]
+
+
+def cashflow(db: Session, user_id: int, first_day: date, account_id: int | None = None) -> Cashflow:
+    """Con `account_id` (R.6k), solo esa cuenta: sus ingresos, gastos, categorías y saldo. Ya
+    se ha comprobado que es del usuario."""
     months = last_months(first_day, HISTORY_MONTHS)
-    flows = _income_expense_by_month(db, user_id, months[0], first_day)
+    flows = _income_expense_by_month(db, user_id, months[0], first_day, account_id)
     history = [
         CashflowMonth(month_key(m), *map(_money, flows.get(month_key(m), (ZERO, ZERO))))
         for m in months
@@ -270,6 +278,7 @@ def cashflow(db: Session, user_id: int, first_day: date) -> Cashflow:
             Transaction.amount < 0,
             Transaction.date >= first_day,
             Transaction.date <= month_end(first_day),
+            *_only(account_id),
         )
         .group_by(Category.id, Category.name, Category.color)
     ).all()
@@ -286,7 +295,7 @@ def cashflow(db: Session, user_id: int, first_day: date) -> Cashflow:
         key=lambda c: (-c.amount, c.name),
     )
 
-    accounts = _accounts(db, user_id)
+    accounts = [a for a in _accounts(db, user_id) if account_id in (None, a.id)]
     series = _series(db, user_id)
     end = month_end(first_day)
     cash_total = sum((_balance(a, series.get(a.id, _Series()), end) for a in accounts), ZERO)

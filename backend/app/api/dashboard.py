@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from app.api.accounts import get_own_account
 from app.auth.deps import current_user
 from app.dashboard import service
 from app.db import get_db
@@ -91,8 +92,14 @@ def get_net_worth(
 
 @router.get("/cashflow")
 def get_cashflow(
-    month: str | None = None, user: User = Depends(current_user), db: Session = Depends(get_db)
+    month: str | None = None,
+    account_id: int | None = None,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
 ) -> CashflowOut:
     """Pestaña Movimientos: indicadores, ingresos vs gastos a 12 meses y gasto por categoría.
-    Sin transferencias internas."""
-    return CashflowOut(**asdict(service.cashflow(db, user.id, _month(db, user, month))))
+    Sin transferencias internas. Con `account_id`, solo esa cuenta (R.6k; 404 si no es suya)."""
+    if account_id is not None:
+        get_own_account(db, user, account_id)
+    first_day = _month(db, user, month)
+    return CashflowOut(**asdict(service.cashflow(db, user.id, first_day, account_id)))

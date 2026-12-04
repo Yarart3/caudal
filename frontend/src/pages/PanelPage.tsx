@@ -91,7 +91,7 @@ export function PanelPage() {
           </section>
 
           <section className="r2e">
-            <MoneyScope>
+            <MoneyScope id="reparto-por-tipo">
               <div className="card panel">
                 <h2 className="with-eye">
                   Reparto por tipo <Eye />

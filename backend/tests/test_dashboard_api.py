@@ -251,3 +251,33 @@ def test_isolation(gerard: TestClient, padres: TestClient, samples: dict[str, in
     _tx(padres, cash, "2026-09-10", "Nómina", "2000.00")
     assert _cashflow(gerard)["income"] == "152.00"
     assert _net_worth(gerard)["liquidity"] == "214.68"
+
+
+# ---------- una sola cuenta (R.6k) ----------
+
+
+def _cents(text: str) -> int:
+    return int(text.replace(".", ""))
+
+
+def test_cashflow_of_one_account(gerard: TestClient, samples: dict[str, int]) -> None:
+    both = _cashflow(gerard)
+    wise = _cashflow(gerard, account_id=samples["wise"])
+    imagin = _cashflow(gerard, account_id=samples["imagin"])
+    # Las dos cuentas por separado suman lo mismo que el total
+    for key in ("income", "expense", "cash_total"):
+        assert _cents(wise[key]) + _cents(imagin[key]) == _cents(both[key]), key
+    for month in range(12):
+        for key in ("income", "expense"):
+            parts = _cents(wise["history"][month][key]) + _cents(imagin["history"][month][key])
+            assert parts == _cents(both["history"][month][key])
+    # Los tres de Wise sin regla solo salen en Wise
+    assert {c["name"]: c["amount"] for c in wise["by_category"]}["Sin categoría"] == "22.55"
+    assert "Sin categoría" not in {c["name"] for c in imagin["by_category"]}
+
+
+def test_cashflow_of_another_users_account_is_404(
+    padres: TestClient, samples: dict[str, int]
+) -> None:
+    res = padres.get("/api/dashboard/cashflow", params={"account_id": samples["wise"]})
+    assert res.status_code == 404

@@ -38,7 +38,6 @@ type Filters = {
   month: string;
   category: number | null;
   status: StatusFilter | '';
-  account: number | null;
   tag: string;
 };
 const NO_FILTERS: Filters = {
@@ -46,13 +45,33 @@ const NO_FILTERS: Filters = {
   month: '',
   category: null,
   status: '',
-  account: null,
   tag: '',
 };
 
 type Loaded = { key: string; items: Transaction[]; total: number };
 /** null = cerrado · 'new' = alta · Transaction = edición */
 type Editing = null | 'new' | Transaction;
+
+const BANK_STORAGE = 'caudal.movements.bank';
+
+/** El banco elegido arriba en Movimientos se recuerda en este navegador (R.6k). */
+function loadBank(): number | null {
+  try {
+    const id = Number(localStorage.getItem(BANK_STORAGE));
+    return Number.isInteger(id) && id > 0 ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveBank(id: number | null) {
+  try {
+    if (id === null) localStorage.removeItem(BANK_STORAGE);
+    else localStorage.setItem(BANK_STORAGE, String(id));
+  } catch {
+    // sin almacenamiento: se olvida al recargar
+  }
+}
 
 /**
  * Pestaña Movimientos (DISENO 3.2): indicadores y gráficos del mes (MovementsSummary) y tabla
@@ -63,6 +82,15 @@ export function MovementsPage() {
   const [month, setMonth] = useMonthParam();
   const { lookups, error: lookupError } = useLookups();
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [chosen, setChosen] = useState<number | null>(loadBank);
+  // Bancos de las pestañas de arriba (R.6k): las cuentas con dinero, no las de solo inversión
+  const banks = lookups?.accounts.filter((a) => a.kind !== 'investment') ?? [];
+  // Si el banco recordado ya no existe, «Todo»
+  const account = banks.some((a) => a.id === chosen) ? chosen : null;
+  function chooseBank(id: number | null) {
+    setChosen(id);
+    saveBank(id);
+  }
   const q = useDebounced(filters.q.trim(), 300);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -96,10 +124,10 @@ export function MovementsPage() {
       month: filters.month || undefined,
       category: filters.category ?? undefined,
       status: filters.status || undefined,
-      account: filters.account ?? undefined,
+      account: account ?? undefined,
       tag: filters.tag || undefined,
     }),
-    [q, filters.month, filters.category, filters.status, filters.account, filters.tag],
+    [q, filters.month, filters.category, filters.status, account, filters.tag],
   );
   const key = JSON.stringify(query);
 
@@ -183,7 +211,27 @@ export function MovementsPage() {
         </div>
       )}
 
-      <MovementsSummary month={month} onMonth={setMonth} />
+      {banks.length > 1 && (
+        <div className="seg bank-tabs" role="group" aria-label="Banco">
+          {[{ id: null, name: 'Todo' }, ...banks].map((b) => (
+            <button
+              key={b.id ?? 'todo'}
+              type="button"
+              className={account === b.id ? 'on' : undefined}
+              aria-pressed={account === b.id}
+              onClick={() => chooseBank(b.id)}
+            >
+              {b.name}
+            </button>
+          ))}
+        </div>
+      )}
+      <MovementsSummary month={month} onMonth={setMonth} accountId={account} />
+      {account !== null && (
+        <p className="muted" style={{ fontSize: 13, margin: 0 }}>
+          Presupuestos, avisos, pagos recurrentes y previsión son de todas tus cuentas.
+        </p>
+      )}
       <section className="r2e">
         <BudgetsCard month={month} />
         <AlertsCard month={month} />
@@ -192,7 +240,7 @@ export function MovementsPage() {
         <RecurringCard month={month} />
         <ForecastCard month={month} />
       </section>
-      <MoneyScope>
+      <MoneyScope id="tabla-movimientos">
         <section className="card panel">
           <div className="between">
             <h2 className="with-eye">
@@ -255,21 +303,6 @@ export function MovementsPage() {
                 {STATUSES.map((s) => (
                   <option key={s.value} value={s.value}>
                     {s.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="field">
-              <label htmlFor="f-cuenta">Cuenta</label>
-              <select
-                id="f-cuenta"
-                value={filters.account ?? ''}
-                onChange={(e) => set({ account: e.target.value ? Number(e.target.value) : null })}
-              >
-                <option value="">Todas</option>
-                {lookups?.accounts.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.name}
                   </option>
                 ))}
               </select>

@@ -31,7 +31,7 @@ function Legend({ items }: { items: { label: string; color: string }[] }) {
 /** Con su propio ojo para el dinero (R.6i) */
 export function IncomeExpenseChart(props: { history: CashflowMonth[] }) {
   return (
-    <MoneyScope>
+    <MoneyScope id="IncomeExpenseChart">
       <IncomeExpenseChartBody {...props} />
     </MoneyScope>
   );
@@ -89,7 +89,7 @@ function IncomeExpenseChartBody({ history }: { history: CashflowMonth[] }) {
 /** Con su propio ojo para el dinero (R.6i) */
 export function NetWorthChart(props: { history: NetWorthMonth[] }) {
   return (
-    <MoneyScope>
+    <MoneyScope id="NetWorthChart">
       <NetWorthChartBody {...props} />
     </MoneyScope>
   );
@@ -224,7 +224,7 @@ function entityKind(a: AccountBalance): string {
 /** Con su propio ojo para el dinero (R.6i) */
 export function EntityBars(props: { accounts: AccountBalance[] }) {
   return (
-    <MoneyScope>
+    <MoneyScope id="EntityBars">
       <EntityBarsBody {...props} />
     </MoneyScope>
   );

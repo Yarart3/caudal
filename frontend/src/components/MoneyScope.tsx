@@ -3,13 +3,34 @@ import { ScopeContext, useMoneyHidden } from '../privacy';
 
 // Las piezas del dinero oculto con un ojo por tarjeta (R.6i); la explicación, en privacy.ts.
 
-/** Una tarjeta con su ojo: lo de dentro empieza oculto. */
-export function MoneyScope({ children }: { children: ReactNode }) {
-  const [isHidden, setHidden] = useState(true);
+const STORAGE = 'caudal.eye.';
+
+function loadHidden(id: string): boolean {
+  try {
+    return localStorage.getItem(STORAGE + id) !== 'visible';
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Una tarjeta con su ojo. Empieza oculta, salvo que la última vez se dejara a la vista: lo que
+ * se elige se recuerda en este navegador, por tarjeta (`id`; R.6k).
+ */
+export function MoneyScope({ id, children }: { id: string; children: ReactNode }) {
+  const [isHidden, setHidden] = useState(() => loadHidden(id));
+  function toggle() {
+    const next = !isHidden;
+    setHidden(next);
+    try {
+      if (next) localStorage.removeItem(STORAGE + id);
+      else localStorage.setItem(STORAGE + id, 'visible');
+    } catch {
+      // sin almacenamiento (modo privado): se olvida al recargar
+    }
+  }
   return (
-    <ScopeContext.Provider value={{ hidden: isHidden, toggle: () => setHidden(!isHidden) }}>
-      {children}
-    </ScopeContext.Provider>
+    <ScopeContext.Provider value={{ hidden: isHidden, toggle }}>{children}</ScopeContext.Provider>
   );
 }
 

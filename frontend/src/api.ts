@@ -661,8 +661,10 @@ export const api = {
   deleteRule: (id: number) => request<void>(`/api/rules/${id}`, { method: 'DELETE' }),
   netWorth: (month?: string) =>
     request<NetWorth>(`/api/dashboard/net-worth${queryString({ month })}`),
-  cashflow: (month?: string) =>
-    request<Cashflow>(`/api/dashboard/cashflow${queryString({ month })}`),
+  cashflow: (month?: string, accountId?: number | null) =>
+    request<Cashflow>(
+      `/api/dashboard/cashflow${queryString({ month, account_id: accountId ?? undefined })}`,
+    ),
   budgets: (month?: string) => request<Budgets>(`/api/budgets${queryString({ month })}`),
   saveBudgets: (items: BudgetChange[], month?: string) =>
     request<Budgets>(`/api/budgets${queryString({ month })}`, { method: 'PUT', body: { items } }),

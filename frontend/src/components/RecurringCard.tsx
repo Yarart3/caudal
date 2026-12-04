@@ -9,7 +9,7 @@ const loadRecurring = (month?: string) => api.recurring(month);
 /** Con su propio ojo para el dinero (R.6i) */
 export function RecurringCard(props: { month?: string }) {
   return (
-    <MoneyScope>
+    <MoneyScope id="RecurringCard">
       <RecurringCardBody {...props} />
     </MoneyScope>
   );

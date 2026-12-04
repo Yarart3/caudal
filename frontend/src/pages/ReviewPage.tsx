@@ -104,7 +104,7 @@ export function ReviewPage() {
         </p>
       )}
 
-      <MoneyScope>
+      <MoneyScope id="tabla-revisar">
         <section className="card panel">
           <div className="between">
             <h2 className="with-eye">

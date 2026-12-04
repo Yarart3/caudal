@@ -132,7 +132,7 @@ export function PortfolioOverview({
 /** Con su propio ojo para el dinero (R.6i) */
 function PositionsCard(props: Parameters<typeof PositionsCardBody>[0]) {
   return (
-    <MoneyScope>
+    <MoneyScope id="PositionsCard">
       <PositionsCardBody {...props} />
     </MoneyScope>
   );
@@ -411,7 +411,7 @@ function PositionRow({ p, asOf, showBroker }: { p: Position; asOf: string; showB
 /** Con su propio ojo para el dinero (R.6i) */
 function ContributionsCard(props: { summary: InvestmentSummary }) {
   return (
-    <MoneyScope>
+    <MoneyScope id="ContributionsCard">
       <ContributionsCardBody {...props} />
     </MoneyScope>
   );
@@ -498,7 +498,7 @@ function YearReturnsCard({ summary }: { summary: InvestmentSummary }) {
 /** Con su propio ojo para el dinero (R.6i) */
 function CostsCard(props: { summary: InvestmentSummary }) {
   return (
-    <MoneyScope>
+    <MoneyScope id="CostsCard">
       <CostsCardBody {...props} />
     </MoneyScope>
   );

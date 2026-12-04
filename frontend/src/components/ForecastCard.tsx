@@ -10,7 +10,7 @@ const TOP_CATEGORIES = 5;
 /** Con su propio ojo para el dinero (R.6i) */
 export function ForecastCard(props: { month?: string }) {
   return (
-    <MoneyScope>
+    <MoneyScope id="ForecastCard">
       <ForecastCardBody {...props} />
     </MoneyScope>
   );

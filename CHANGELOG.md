@@ -2,6 +2,12 @@
 
 Aquí se apunta qué se hace en cada fase. El formato está en `CLAUDE.md` (sección 9).
 
+## [Sin publicar] · Fase R, R.6k: ojos recordados y bancos en Movimientos (2026-12-04)
+### Cambiado
+- Cada ojo recuerda si se dejó a la vista u oculto (en este navegador), también al recargar.
+- Movimientos tiene arriba pestañas «Todo» y una por banco: los indicadores, «Ingresos vs gastos», «Gasto por categoría» y la tabla son del banco elegido, que se recuerda. El filtro «Cuenta» de la tabla se quita (lo hacen las pestañas).
+- `GET /api/dashboard/cashflow` acepta `account_id` (2 tests nuevos, con el de aislamiento).
+
 ## [Sin publicar] · Fase R, R.6j: extracto real de Wise (2026-12-04)
 ### Corregido
 - El extracto de Wise descargado de la web daba «No se encuentra la columna Fecha». El archivo declara su hoja como si tuviera una sola celda (`A1:A1`) y openpyxl, en modo `read_only`, se fiaba de eso y solo leía la primera columna. Ahora `open_workbook` llama a `reset_dimensions()` en cada hoja y mide las filas de verdad. Comprobado con el archivo real (solo recuentos: 112 movimientos, 0 errores, el saldo cuadra) y con un test que rompe así el ejemplo inventado (808 tests).

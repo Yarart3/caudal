@@ -54,7 +54,7 @@ const PAD = 8;
 /** Con su propio ojo para el dinero (R.6i) */
 export function InvestmentChartCard(props: Parameters<typeof InvestmentChartCardBody>[0]) {
   return (
-    <MoneyScope>
+    <MoneyScope id="InvestmentChartCard">
       <InvestmentChartCardBody {...props} />
     </MoneyScope>
   );

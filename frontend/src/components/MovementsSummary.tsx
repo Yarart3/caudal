@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import { api } from '../api';
 import { useDashboard } from '../hooks/useDashboard';
 import { addMonths, formatEurRounded, monthName } from '../format';
@@ -6,19 +7,20 @@ import { Kpi } from './Kpi';
 import { MonthSelect } from './MonthSelect';
 import { Eye, Money, MoneyScope } from './MoneyScope';
 
-// Fuera del componente: useDashboard necesita una función estable
-const loadCashflow = (month?: string) => api.cashflow(month);
-
 /** Parte de arriba de Movimientos: 4 indicadores, ingresos vs gastos y gasto por categoría.
- * Sin transferencias internas (DISENO 9.1). */
+ * Sin transferencias internas (DISENO 9.1). Con `accountId`, solo esa cuenta (R.6k). */
 export function MovementsSummary({
   month,
   onMonth,
+  accountId,
 }: {
   month?: string;
   onMonth: (month: string) => void;
+  accountId: number | null;
 }) {
-  const { data, error } = useDashboard(loadCashflow, month);
+  // useDashboard necesita una función estable: cambia solo al cambiar de cuenta
+  const load = useCallback((m?: string) => api.cashflow(m, accountId), [accountId]);
+  const { data, error } = useDashboard(load, month);
 
   if (error) {
     return (
@@ -64,7 +66,7 @@ export function MovementsSummary({
       </section>
       <section className="r2">
         <IncomeExpenseChart history={data.history} />
-        <MoneyScope>
+        <MoneyScope id="gasto-por-categoria">
           <div className="card panel">
             <h2 className="with-eye">
               Gasto por categoría <Eye />
