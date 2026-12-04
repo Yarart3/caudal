@@ -1,7 +1,8 @@
 // Ajustes → Pantallas (R.6m): qué tarjetas tiene cada pantalla, cuáles se ven y en qué orden.
 // Lo elegido se guarda en el servidor (GET/PUT /api/layout), así es igual en el móvil y en el
 // ordenador. Aquí está el orden «de fábrica»; lo que Gerard quitó en la R.6 sale oculto, pero
-// sigue en la app y se puede volver a poner.
+// sigue en la app y se puede volver a poner. «Dinero en cuentas» y «Tasa de ahorro» salieron de
+// Movimientos (R.6o): el dinero va en Patrimonio, y la tasa, dentro de «Ahorro este mes».
 
 /** «barra» no es una pantalla: es el orden de las pestañas de la barra lateral (R.6o) */
 export type Screen = 'patrimonio' | 'movimientos' | 'inversiones' | 'barra';
@@ -33,10 +34,8 @@ export const SCREENS: { screen: Screen; title: string; blocks: BlockDef[] }[] = 
     screen: 'movimientos',
     title: 'Movimientos',
     blocks: [
-      { id: 'dinero', label: 'Dinero en cuentas', size: 'kpi', visible: true },
       { id: 'ingresos', label: 'Ingresos del mes', size: 'kpi', visible: true },
       { id: 'gastos', label: 'Gastos del mes', size: 'kpi', visible: true },
-      { id: 'tasa-ahorro', label: 'Tasa de ahorro', size: 'kpi', visible: false },
       { id: 'recurrentes', label: 'Pagos recurrentes', size: 'kpi', visible: true },
       { id: 'ingresos-gastos', label: 'Ingresos vs gastos', size: 'two-thirds', visible: true },
       { id: 'categorias', label: 'Gasto por categoría', size: 'third', visible: true },

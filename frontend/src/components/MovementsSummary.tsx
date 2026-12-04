@@ -47,13 +47,6 @@ export function MovementsSummary({
       <Blocks
         screen="movimientos"
         blocks={{
-          dinero: (
-            <Kpi
-              label="Dinero en cuentas"
-              value={() => formatEur(data.cash_total)}
-              hint="Liquidez disponible"
-            />
-          ),
           ingresos: (
             <Kpi
               label="Ingresos del mes"
@@ -72,13 +65,6 @@ export function MovementsSummary({
                   : `${change > 0 ? '+' : ''}${change} % vs ${previous}`
               }
               color="var(--exp-text)"
-            />
-          ),
-          'tasa-ahorro': (
-            <Kpi
-              label="Tasa de ahorro"
-              value={data.savings_rate === null ? '—' : `${data.savings_rate} %`}
-              hint={() => `Ahorrado: ${formatEur(data.savings)}`}
             />
           ),
           recurrentes: <RecurringCard month={data.month} accountId={accountId} />,

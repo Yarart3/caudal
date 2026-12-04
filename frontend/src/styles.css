@@ -1227,7 +1227,7 @@ button.tag {
 /* --- Indicadores y gráficos (Fase 1c, parte 1.5; como en la maqueta) --- */
 .k4 {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--kpis, 4), minmax(0, 1fr));
   gap: 16px;
 }
 

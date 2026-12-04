@@ -224,6 +224,7 @@ export type NetWorth = {
   investments: string; // a fin de mes (o hoy, si el mes no ha acabado)
   investments_gain: string; // plusvalía latente de lo que se tiene
   savings: string; // ingresos − gastos del mes
+  savings_rate: number | null; // % de los ingresos que se ahorra; null sin ingresos
   accounts: AccountBalance[];
   by_type: Record<Account['liquidity_type'], string>;
   investments_by_kind: Partial<Record<ProductKind, string>>; // solo los tipos con valor

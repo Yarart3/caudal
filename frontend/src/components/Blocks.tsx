@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useScreenLayout } from '../hooks/useLayout';
 import type { Screen } from '../layout';
 
@@ -20,7 +20,8 @@ export function Blocks({
   return (
     <>
       {kpis.length > 0 && (
-        <section className="k4">
+        // Con menos de 4 indicadores, se reparten el ancho (sin hueco al final)
+        <section className="k4" style={{ '--kpis': Math.min(4, kpis.length) } as CSSProperties}>
           {kpis.map((b) => (
             <BlockSlot key={b.id}>{blocks[b.id]}</BlockSlot>
           ))}

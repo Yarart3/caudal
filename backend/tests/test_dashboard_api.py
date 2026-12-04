@@ -118,6 +118,7 @@ def test_net_worth_with_samples(gerard: TestClient, samples: dict[str, int]) -> 
     )
     assert data["by_type"] == {"cash": "67.23", "money_market": "147.45"}
     assert data["savings"] == "44.68"  # 152,00 − 107,32
+    assert data["savings_rate"] == 29  # R.6o: la tasa, en Patrimonio (44,68 / 152,00)
 
     history = {h["month"]: h["liquidity"] for h in data["history"]}
     assert len(data["history"]) == 12

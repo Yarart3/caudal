@@ -43,6 +43,7 @@ class NetWorthOut(BaseModel):
     investments: Decimal
     investments_gain: Decimal
     savings: Decimal
+    savings_rate: int | None
     accounts: list[AccountBalanceOut]
     by_type: dict[str, Decimal]
     investments_by_kind: dict[str, Decimal]

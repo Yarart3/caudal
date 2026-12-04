@@ -219,6 +219,7 @@ class NetWorth:
     investments: Decimal
     investments_gain: Decimal  # plusvalía latente de lo que se tiene (valor − coste)
     savings: Decimal  # ingresos − gastos del mes
+    savings_rate: int | None  # % de los ingresos que se ahorra; None sin ingresos
     accounts: list[AccountBalance]
     by_type: dict[str, Decimal]  # liquidez: «cash» (efectivo) y «money_market» (fondo monetario)
     investments_by_kind: dict[str, Decimal]  # inversiones por tipo de producto (solo > 0)
@@ -271,6 +272,7 @@ def net_worth(db: Session, user_id: int, first_day: date) -> NetWorth:
         investments=holdings.value,
         investments_gain=holdings.value - holdings.cost,
         savings=_money(income - expense),
+        savings_rate=_percent(income - expense, income),
         accounts=balances,
         by_type={k: _money(v) for k, v in by_type.items()},
         investments_by_kind=holdings.by_kind,

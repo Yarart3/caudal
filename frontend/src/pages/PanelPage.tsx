@@ -90,7 +90,10 @@ export function PanelPage() {
                 <Kpi
                   label="Ahorro este mes"
                   value={() => formatSignedRounded(data.savings)}
-                  hint={`Ingresos − gastos de ${monthName(data.month)}`}
+                  hint={
+                    `Ingresos − gastos de ${monthName(data.month)}` +
+                    (data.savings_rate === null ? '' : ` · ${data.savings_rate} % de lo que entró`)
+                  }
                   color={Number(data.savings) >= 0 ? 'var(--good)' : 'var(--bad)'}
                 />
               ),
