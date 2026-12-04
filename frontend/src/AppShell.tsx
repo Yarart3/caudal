@@ -26,8 +26,8 @@ const SECTIONS: Tab[] = [
     path: '/patrimonio',
     icon: (
       <>
-        <path d="M3 17l6-6 4 4 8-8" />
-        <path d="M15 7h6v6" />
+        <path d="M12 3a9 9 0 1 0 9 9h-9z" />
+        <path d="M15 3.5A9 9 0 0 1 20.5 9H15z" />
       </>
     ),
   },
@@ -48,8 +48,8 @@ const SECTIONS: Tab[] = [
     path: '/inversiones',
     icon: (
       <>
-        <path d="M12 3a9 9 0 1 0 9 9h-9z" />
-        <path d="M15 3.5A9 9 0 0 1 20.5 9H15z" />
+        <path d="M3 17l6-6 4 4 8-8" />
+        <path d="M15 7h6v6" />
       </>
     ),
   },
