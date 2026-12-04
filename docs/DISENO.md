@@ -154,6 +154,8 @@ La app abre siempre en **Patrimonio**. Cada pestaña responde a una pregunta dis
 
 **El fondo monetario de Wise** cuenta como **liquidez** (marcado "fondo monetario"): es dinero disponible para gastar, no una inversión a largo plazo.
 
+**Intereses estimados (R.6o, 2026-12-04):** el fondo rinde cada día y Wise no lo apunta en el extracto (el «Saldo corriente» no lo incluye), así que la app del banco enseña más que Caudal. En **Ajustes → Intereses de las cuentas** se pone el **interés anual por periodos** (`interest_rates`: desde una fecha, en %) y, cuando se quiera, el **saldo real** que enseña la app del banco un día (`interest_adjustments`). Caudal estima cada día `I(d) = I(d−1) + max(0, saldo(d−1) + I(d−1)) × ((1 + t/100)^(1/365) − 1)`; un día con ajuste, `I(d) = saldo real − saldo de los movimientos`. Cada día cuenta desde las 00:00 (Madrid). Los intereses **no son movimientos**: solo suben el saldo (Patrimonio, «Dinero en cuentas», evolución), no cuentan como ingreso ni aparecen en Revisar. En «Patrimonio por entidad» se ve la parte estimada. Sirve para cualquier cuenta que no sea solo de inversión (también el efectivo remunerado de Trade Republic). Cálculo en `app/dashboard/interest.py`; migración 0014.
+
 > ⚠️ **Los ejemplos usan siempre datos inventados.** Los archivos de `samples/` se hacen copiando un extracto real, dejando unas pocas filas que cubran los casos de prueba y cambiando conceptos, importes, nombres e IDs, **sin tocar el formato**.
 
 ---

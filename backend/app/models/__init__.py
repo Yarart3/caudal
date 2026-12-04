@@ -7,6 +7,7 @@ from app.models.category import Category
 from app.models.exchange_rate import ExchangeRate
 from app.models.goal import Goal
 from app.models.import_batch import Import
+from app.models.interest import InterestAdjustment, InterestRate
 from app.models.investment_operation import InvestmentOperation
 from app.models.manual_valuation import ManualValuation
 from app.models.price import Price
@@ -25,6 +26,8 @@ __all__ = [
     "ExchangeRate",
     "Goal",
     "Import",
+    "InterestAdjustment",
+    "InterestRate",
     "InvestmentOperation",
     "ManualValuation",
     "Price",

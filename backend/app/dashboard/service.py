@@ -12,6 +12,8 @@ Saldo de una cuenta a una fecha D (DISENO 8.2: el saldo se calcula, no se guarda
   donde S(x) es la suma de sus movimientos con fecha ≤ x. Si D > R suma lo que vino después;
   si D < R, resta lo que pasó entre D y R.
 - sin saldo de referencia (cuentas a mano): saldo(D) = S(D).
+- más los intereses estimados (R.6o, `app.dashboard.interest`) si la cuenta tiene un interés
+  anual o un ajuste al saldo real: el fondo monetario de Wise rinde sin apuntar movimientos.
 
 Inversiones (Fase 3, parte 3.6): valor de lo que se tiene al final del mes (o hoy, si el mes
 no ha acabado), con `app.investments.portfolio.InvestmentHistory`. Patrimonio neto =
@@ -27,10 +29,11 @@ from itertools import accumulate
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
+from app.dashboard.interest import NO_INTEREST, AccruedInterest
 from app.dashboard.months import last_months, month_end, month_key, parse_month
 from app.investments.operations import TZ
 from app.investments.portfolio import InvestmentHistory
-from app.models import Account, Category, Transaction
+from app.models import Account, Category, InterestAdjustment, InterestRate, Transaction
 
 ZERO = Decimal("0.00")
 HISTORY_MONTHS = 12
@@ -98,6 +101,56 @@ def _balance(account: Account, series: _Series, day: date) -> Decimal:
     return series.upto(day)
 
 
+def _interests(
+    db: Session, accounts: list[Account], series: dict[int, _Series], today: date
+) -> dict[int, AccruedInterest]:
+    """Intereses estimados de las cuentas que tienen interés o ajustes (R.6o)."""
+    ids = [a.id for a in accounts]
+    rates: dict[int, list[tuple[date, Decimal]]] = {}
+    for account_id, start, rate in db.execute(
+        select(InterestRate.account_id, InterestRate.start_date, InterestRate.rate).where(
+            InterestRate.account_id.in_(ids)
+        )
+    ):
+        rates.setdefault(account_id, []).append((start, rate))
+    adjustments: dict[int, list[tuple[date, Decimal]]] = {}
+    for account_id, day, real in db.execute(
+        select(
+            InterestAdjustment.account_id, InterestAdjustment.date, InterestAdjustment.real_balance
+        ).where(InterestAdjustment.account_id.in_(ids))
+    ):
+        adjustments.setdefault(account_id, []).append((day, real))
+    result = {}
+    for a in accounts:
+        if a.id not in rates and a.id not in adjustments:
+            continue
+        own = series.get(a.id, _Series())
+        result[a.id] = AccruedInterest(
+            rates.get(a.id, []),
+            adjustments.get(a.id, []),
+            lambda day, a=a, own=own: _balance(a, own, day),
+            today,
+        )
+    return result
+
+
+@dataclass
+class AccountInterest:
+    balance: Decimal  # saldo de los movimientos, sin intereses
+    interest: Decimal  # intereses estimados acumulados
+
+
+def account_interest(db: Session, account: Account, day: date) -> AccountInterest:
+    """Saldo e intereses de una cuenta a un día (para Ajustes → Intereses)."""
+    series = _series(db, account.user_id)
+    today = datetime.now(TZ).date()
+    accrued = _interests(db, [account], series, today).get(account.id, NO_INTEREST)
+    return AccountInterest(
+        balance=_money(_balance(account, series.get(account.id, _Series()), day)),
+        interest=_money(accrued.at(day)),
+    )
+
+
 def _accounts(db: Session, user_id: int) -> list[Account]:
     return list(db.scalars(select(Account).where(Account.user_id == user_id).order_by(Account.id)))
 
@@ -146,8 +199,9 @@ class AccountBalance:
     name: str
     kind: str
     liquidity_type: str
-    balance: Decimal  # liquidez (saldo de sus movimientos)
+    balance: Decimal  # liquidez (saldo de sus movimientos + intereses estimados)
     invested: Decimal  # valor de lo invertido en esa cuenta
+    interest: Decimal = ZERO  # de `balance`, lo que son intereses estimados (R.6o)
 
 
 @dataclass
@@ -179,6 +233,10 @@ def net_worth(db: Session, user_id: int, first_day: date) -> NetWorth:
     today = datetime.now(TZ).date()
     investments = InvestmentHistory(db, user_id)
     holdings = investments.at(min(end, today))
+    interests = _interests(db, accounts, series, today)
+
+    def with_interest(a: Account, day: date) -> Decimal:
+        return _balance(a, series.get(a.id, empty), day) + interests.get(a.id, NO_INTEREST).at(day)
 
     balances = [
         AccountBalance(
@@ -186,8 +244,9 @@ def net_worth(db: Session, user_id: int, first_day: date) -> NetWorth:
             name=a.name,
             kind=a.kind,
             liquidity_type=a.liquidity_type,
-            balance=_money(_balance(a, series.get(a.id, empty), end)),
+            balance=_money(with_interest(a, end)),
             invested=holdings.by_account.get(a.id, ZERO),
+            interest=_money(interests.get(a.id, NO_INTEREST).at(end)),
         )
         for a in accounts
     ]
@@ -199,7 +258,7 @@ def net_worth(db: Session, user_id: int, first_day: date) -> NetWorth:
     history = []
     for month in last_months(first_day, HISTORY_MONTHS):
         month_last = month_end(month)
-        total = sum((_balance(a, series.get(a.id, empty), month_last) for a in accounts), ZERO)
+        total = sum((with_interest(a, month_last) for a in accounts), ZERO)
         invested = investments.at(min(month_last, today)).value if month <= today else ZERO
         history.append(NetWorthMonth(month_key(month), _money(total), invested))
 
@@ -298,7 +357,14 @@ def cashflow(db: Session, user_id: int, first_day: date, account_id: int | None 
     accounts = [a for a in _accounts(db, user_id) if account_id in (None, a.id)]
     series = _series(db, user_id)
     end = month_end(first_day)
-    cash_total = sum((_balance(a, series.get(a.id, _Series()), end) for a in accounts), ZERO)
+    interests = _interests(db, accounts, series, datetime.now(TZ).date())
+    cash_total = sum(
+        (
+            _balance(a, series.get(a.id, _Series()), end) + interests.get(a.id, NO_INTEREST).at(end)
+            for a in accounts
+        ),
+        ZERO,
+    )
     savings = current.income - current.expense
     return Cashflow(
         month=current.month,

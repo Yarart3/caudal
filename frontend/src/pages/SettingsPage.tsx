@@ -5,6 +5,7 @@ import { AppearanceCard } from '../components/AppearanceCard';
 import { BackupCard } from '../components/BackupCard';
 import { CategorySelect } from '../components/CategorySelect';
 import { FoldTitle } from '../components/FoldTitle';
+import { InterestCard } from '../components/InterestCard';
 import { ScreensCard } from '../components/ScreensCard';
 import { UsersCard } from '../components/UsersCard';
 import { useAuth } from '../auth/AuthContext';
@@ -62,6 +63,7 @@ export function SettingsPage() {
     <AppShell title="Ajustes" current="Ajustes">
       <BackupCard />
       {user?.is_admin && <UsersCard />}
+      <InterestCard />
       <ScreensCard />
       <AppearanceCard />
       {error && (

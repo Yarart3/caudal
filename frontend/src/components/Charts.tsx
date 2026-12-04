@@ -293,10 +293,16 @@ function EntityBarsBody({ accounts }: { accounts: AccountBalance[] }) {
             <div className="between" style={{ fontSize: 14, gap: 8 }}>
               <span>
                 <strong>{a.name}</strong> <span className="muted">· {entityKind(a)}</span>
+                {Number(a.interest) !== 0 && (
+                  <span className="muted" style={{ fontSize: 12 }}>
+                    {' '}
+                    · {formatSigned(a.interest)} de intereses (estimados)
+                  </span>
+                )}
               </span>
               <strong
                 className="tnum"
-                title={`Invertido ${formatEur(a.invested)} · liquidez ${formatEur(a.balance)}`}
+                title={`Invertido ${formatEur(a.invested)} · liquidez ${formatEur(a.balance)}${Number(a.interest) !== 0 ? ` (de ello ${formatEur(a.interest)} de intereses estimados)` : ''}`}
               >
                 {formatEur((Number(a.balance) + Number(a.invested)).toFixed(2))}
               </strong>

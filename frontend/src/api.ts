@@ -198,8 +198,21 @@ export type AccountBalance = {
   name: string;
   kind: Account['kind'];
   liquidity_type: Account['liquidity_type'];
-  balance: string; // liquidez (saldo de sus movimientos)
+  balance: string; // liquidez (saldo de sus movimientos + intereses estimados)
   invested: string; // valor de lo invertido en esa cuenta (Fase 3)
+  interest: string; // de `balance`, lo que son intereses estimados (R.6o)
+};
+
+// Ajustes → Intereses (R.6o): interés anual por periodos y ajustes al saldo real
+export type InterestRate = { id: number; start_date: string; rate: string }; // rate en %
+export type InterestAdjustment = { id: number; date: string; real_balance: string };
+export type AccountInterest = {
+  rates: InterestRate[];
+  adjustments: InterestAdjustment[];
+  today: string;
+  balance: string; // hoy, solo movimientos
+  interest: string; // hoy, intereses estimados
+  total: string;
 };
 
 export type NetWorthMonth = { month: string; liquidity: string; investments: string };
@@ -624,6 +637,21 @@ export const api = {
   accounts: () => request<Account[]>('/api/accounts'),
   createAccount: (account: AccountCreate) =>
     request<Account>('/api/accounts', { method: 'POST', body: account }),
+  interest: (accountId: number) => request<AccountInterest>(`/api/accounts/${accountId}/interest`),
+  saveInterestRate: (accountId: number, startDate: string, rate: string) =>
+    request<AccountInterest>(`/api/accounts/${accountId}/interest/rates`, {
+      method: 'POST',
+      body: { start_date: startDate, rate },
+    }),
+  deleteInterestRate: (accountId: number, id: number) =>
+    request<void>(`/api/accounts/${accountId}/interest/rates/${id}`, { method: 'DELETE' }),
+  saveInterestAdjustment: (accountId: number, date: string, realBalance: string) =>
+    request<AccountInterest>(`/api/accounts/${accountId}/interest/adjustments`, {
+      method: 'POST',
+      body: { date, real_balance: realBalance },
+    }),
+  deleteInterestAdjustment: (accountId: number, id: number) =>
+    request<void>(`/api/accounts/${accountId}/interest/adjustments/${id}`, { method: 'DELETE' }),
   importStatement: (accountId: number, file: File) => {
     const form = new FormData();
     form.append('account_id', String(accountId));

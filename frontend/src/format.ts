@@ -219,3 +219,20 @@ export function formatTerPercent(ter: string): string {
   const percent = (Number(ter) * 100).toFixed(3).replace(/0$/, '');
   return `${percent.replace('.', ',')} %`;
 }
+
+/**
+ * Interés anual escrito por el usuario ("2,32", "2,32 %", "3") → texto con punto ("2.32").
+ * Entre 0 y 50, con como mucho 3 decimales. Inválido → null.
+ */
+export function parseRatePercent(text: string): string | null {
+  const clean = text.trim().replace(/\s|%/g, '');
+  const match = /^(\d{1,2})(?:[,.](\d{1,3}))?$/.exec(clean);
+  if (!match) return null;
+  const value = `${Number(match[1])}.${(match[2] ?? '').padEnd(3, '0')}`;
+  return Number(value) <= 50 ? value : null;
+}
+
+/** "2.320" → "2,32 %" (sin ceros de sobra) */
+export function formatRate(rate: string): string {
+  return `${String(Number(rate)).replace('.', ',')} %`;
+}

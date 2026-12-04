@@ -27,6 +27,7 @@ class AccountBalanceOut(BaseModel):
     liquidity_type: str
     balance: Decimal
     invested: Decimal
+    interest: Decimal
 
 
 class NetWorthMonthOut(BaseModel):
