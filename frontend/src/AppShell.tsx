@@ -10,6 +10,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { useAuth } from './auth/AuthContext';
 import { BackupIndicator } from './components/BackupIndicator';
 import { Modal } from './components/Modal';
+import { AllMoneyEye } from './components/MoneyScope';
 import { useScreenLayout } from './hooks/useLayout';
 import { useReviewCount } from './hooks/useReviewCount';
 import { Logo } from './Logo';
@@ -324,7 +325,10 @@ export function AppShell({
       <main className="content">
         <header className="between top">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
-            <h1 className="page-title">{title}</h1>
+            <span className="with-eye">
+              <h1 className="page-title">{title}</h1>
+              <AllMoneyEye />
+            </span>
             <span className="no-print desk-only">
               <BackupIndicator />
             </span>
