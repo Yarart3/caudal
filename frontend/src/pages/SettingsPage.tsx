@@ -296,6 +296,7 @@ function RulesCard({
   const [pattern, setPattern] = useState('');
   const [categoryId, setCategoryId] = useState<number | null>(categories[0]?.id ?? null);
   const [busy, setBusy] = useState(false);
+  const [open, toggleOpen] = useFold('rules');
 
   async function handleCreate(event: FormEvent) {
     event.preventDefault();
@@ -322,57 +323,67 @@ function RulesCard({
   return (
     <div className="card panel">
       <div className="between">
-        <h2>Reglas</h2>
+        <FoldTitle
+          id="fold-rules"
+          title="Reglas"
+          count={rules.length}
+          open={open}
+          onToggle={toggleOpen}
+        />
         <button type="button" className="btn btn-sm" onClick={reapply} disabled={busy}>
           Reaplicar a todo
         </button>
       </div>
-      <p className="muted" style={{ fontSize: 13 }}>
-        Si el concepto contiene estas palabras (enteras, sin importar mayúsculas ni acentos), el
-        movimiento va a esa categoría. Se miran en este orden y gana la primera que encaja.
-        «Reaplicar a todo» vuelve a pasarlas por lo automático y lo pendiente; lo que pusiste a mano
-        no se toca.
-      </p>
-      <ul className="edit-list">
-        {rules.map((rule) => (
-          <RuleRow
-            key={`${rule.id}-${rule.pattern}-${rule.category_id}`}
-            rule={rule}
-            categories={categories}
-            run={run}
-          />
-        ))}
-      </ul>
+      {open && (
+        <>
+          <p className="muted" style={{ fontSize: 13 }}>
+            Si el concepto contiene estas palabras (enteras, sin importar mayúsculas ni acentos), el
+            movimiento va a esa categoría. Se miran en este orden y gana la primera que encaja.
+            «Reaplicar a todo» vuelve a pasarlas por lo automático y lo pendiente; lo que pusiste a
+            mano no se toca.
+          </p>
+          <ul className="edit-list">
+            {rules.map((rule) => (
+              <RuleRow
+                key={`${rule.id}-${rule.pattern}-${rule.category_id}`}
+                rule={rule}
+                categories={categories}
+                run={run}
+              />
+            ))}
+          </ul>
 
-      <form className="add-form" onSubmit={handleCreate} noValidate>
-        <h3 className="sub">Nueva regla</h3>
-        <div className="row" style={{ flexWrap: 'wrap', alignItems: 'flex-end' }}>
-          <div className="field" style={{ flex: '1 1 160px' }}>
-            <label htmlFor="regla-texto">Si el concepto contiene</label>
-            <input
-              id="regla-texto"
-              type="text"
-              maxLength={120}
-              placeholder="Ej. BON PREU"
-              value={pattern}
-              onChange={(e) => setPattern(e.target.value)}
-            />
-          </div>
-          <div className="field" style={{ flex: '1 1 160px' }}>
-            <label htmlFor="regla-categoria">Categoría</label>
-            <CategorySelect
-              id="regla-categoria"
-              categories={categories}
-              value={categoryId}
-              onChange={setCategoryId}
-              emptyLabel="Dejar por revisar"
-            />
-          </div>
-          <button type="submit" className="btn" disabled={busy || pattern.trim() === ''}>
-            {busy ? 'Guardando…' : 'Crear'}
-          </button>
-        </div>
-      </form>
+          <form className="add-form" onSubmit={handleCreate} noValidate>
+            <h3 className="sub">Nueva regla</h3>
+            <div className="row" style={{ flexWrap: 'wrap', alignItems: 'flex-end' }}>
+              <div className="field" style={{ flex: '1 1 160px' }}>
+                <label htmlFor="regla-texto">Si el concepto contiene</label>
+                <input
+                  id="regla-texto"
+                  type="text"
+                  maxLength={120}
+                  placeholder="Ej. BON PREU"
+                  value={pattern}
+                  onChange={(e) => setPattern(e.target.value)}
+                />
+              </div>
+              <div className="field" style={{ flex: '1 1 160px' }}>
+                <label htmlFor="regla-categoria">Categoría</label>
+                <CategorySelect
+                  id="regla-categoria"
+                  categories={categories}
+                  value={categoryId}
+                  onChange={setCategoryId}
+                  emptyLabel="Dejar por revisar"
+                />
+              </div>
+              <button type="submit" className="btn" disabled={busy || pattern.trim() === ''}>
+                {busy ? 'Guardando…' : 'Crear'}
+              </button>
+            </div>
+          </form>
+        </>
+      )}
     </div>
   );
 }
