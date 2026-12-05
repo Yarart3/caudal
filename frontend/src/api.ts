@@ -190,6 +190,15 @@ export type BackupStatus = {
   destinations: BackupDestination[];
 };
 
+// Menú del perfil (R.6o): sesiones abiertas del usuario
+export type SessionInfo = {
+  id: number;
+  created_at: string;
+  last_seen_at: string;
+  user_agent: string | null;
+  current: boolean; // la de este navegador
+};
+
 export type BackupRun = { ok: boolean; filename: string; status: BackupStatus };
 
 // Paneles (Fase 1c, parte 1.5). `month` = "AAAA-MM"; sin él, el mes del último movimiento.
@@ -644,6 +653,14 @@ export const api = {
     request<Me>('/api/auth/login', { method: 'POST', body: { username, password } }),
   logout: () => request<void>('/api/auth/logout', { method: 'POST' }),
   me: () => request<Me>('/api/auth/me'),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    request<void>('/api/auth/password', {
+      method: 'POST',
+      body: { current_password: currentPassword, new_password: newPassword },
+    }),
+  sessions: () => request<SessionInfo[]>('/api/auth/sessions'),
+  closeSession: (id: number) => request<void>(`/api/auth/sessions/${id}`, { method: 'DELETE' }),
+  closeOtherSessions: () => request<{ closed: number }>('/api/auth/sessions', { method: 'DELETE' }),
   adminUsers: () => request<AdminUser[]>('/api/admin/users'),
   createUser: (user: AdminUserCreate) =>
     request<AdminUser>('/api/admin/users', { method: 'POST', body: user }),

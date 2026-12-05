@@ -8,8 +8,8 @@ import {
 } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useAuth } from './auth/AuthContext';
-import { BackupIndicator } from './components/BackupIndicator';
 import { Modal } from './components/Modal';
+import { ProfileMenu } from './components/ProfileMenu';
 import { AllMoneyEye } from './components/MoneyScope';
 import { useScreenLayout } from './hooks/useLayout';
 import { useReviewCount } from './hooks/useReviewCount';
@@ -304,30 +304,7 @@ export function AppShell({
             );
           })}
         </nav>
-        <div className="side-user">
-          <span
-            className="avatar"
-            style={{ width: 36, height: 36, fontSize: 15, background: user.color }}
-            title={side.folded ? user.display_name : undefined}
-            aria-hidden="true"
-          >
-            {user.initial}
-          </span>
-          <strong className="side-text side-user-name">{user.display_name}</strong>
-          <button
-            type="button"
-            className="side-fold"
-            onClick={handleLogout}
-            disabled={leaving}
-            aria-label="Cerrar sesión"
-            title={leaving ? 'Saliendo…' : 'Cerrar sesión'}
-          >
-            <Icon>
-              <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" />
-              <path d="M10 17l-5-5 5-5M5 12h11" />
-            </Icon>
-          </button>
-        </div>
+        <ProfileMenu user={user} folded={side.folded} leaving={leaving} onLogout={handleLogout} />
         <div
           className="side-grip"
           role="separator"
@@ -348,9 +325,6 @@ export function AppShell({
             <span className="with-eye">
               <h1 className="page-title">{title}</h1>
               <AllMoneyEye />
-            </span>
-            <span className="no-print desk-only">
-              <BackupIndicator />
             </span>
             <span className="print-only muted" style={{ fontSize: 13 }}>
               Caudal · {user.display_name} · {new Date().toLocaleDateString('es-ES')}

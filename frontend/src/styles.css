@@ -434,15 +434,38 @@ p {
   flex-shrink: 0;
 }
 
-/* El usuario y «Cerrar sesión», abajo de la barra (R.6o) */
+/* El usuario abajo de la barra y su menú (R.6o) */
 .side-user {
   margin-top: auto;
+  position: relative;
+  padding-top: 10px;
+  border-top: 1px solid #2f343a;
+  min-width: 0;
+}
+
+.side-user-btn {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 0 0 4px;
-  border-top: 1px solid #2f343a;
+  width: 100%;
+  padding: 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
   min-width: 0;
+}
+
+.side-user-btn:hover,
+.side-user-btn[aria-expanded='true'] {
+  background: #2a2f35;
+}
+
+.side.folded .side-user-btn {
+  justify-content: center;
+  padding: 6px 0;
 }
 
 .side-user-name {
@@ -451,13 +474,82 @@ p {
   white-space: nowrap;
 }
 
-.side.folded .side-user {
-  flex-direction: column;
-  padding: 10px 0 0;
+.side-user .avatar {
+  position: relative;
 }
 
-.side.folded .side-user .side-fold {
-  margin-left: 0;
+/* Las copias necesitan atención */
+.avatar-alert {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--bad);
+  border: 2px solid var(--side);
+}
+
+.profile-menu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 20;
+  width: 280px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  font-size: 14px;
+}
+
+.profile-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.profile-label {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.profile-actions {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+  margin: 0 -8px;
+}
+
+.profile-actions button {
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  padding: 10px 8px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.profile-actions button:hover {
+  background: var(--soft);
+}
+
+.profile-actions button.danger {
+  color: var(--bad);
 }
 
 .side-text {

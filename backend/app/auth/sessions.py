@@ -17,13 +17,20 @@ def _timeout() -> timedelta:
     return timedelta(minutes=get_settings().session_timeout_min)
 
 
-def create_session(db: Session, user: User) -> str:
+def create_session(db: Session, user: User, user_agent: str | None = None) -> str:
     """Crea una sesión y devuelve el token (va en la cookie; en la BD solo queda su hash)."""
     now = datetime.now(UTC)
     # De paso, limpia las sesiones caducadas de todos los usuarios
     db.execute(delete(UserSession).where(UserSession.last_seen_at < now - _timeout()))
     token = new_session_token()
-    db.add(UserSession(user_id=user.id, token_hash=hash_token(token), last_seen_at=now))
+    db.add(
+        UserSession(
+            user_id=user.id,
+            token_hash=hash_token(token),
+            last_seen_at=now,
+            user_agent=(user_agent or "")[:300] or None,
+        )
+    )
     db.commit()
     return token
 
@@ -61,3 +68,7 @@ def set_session_cookie(response: Response, token: str) -> None:
 
 def clear_session_cookie(response: Response) -> None:
     response.delete_cookie(SESSION_COOKIE, httponly=True, samesite="strict", path="/")
+
+
+def session_expired(session: UserSession, now: datetime) -> bool:
+    return now - session.last_seen_at > _timeout()

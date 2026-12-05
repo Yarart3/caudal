@@ -1,25 +1,32 @@
-"""Inicio de sesión: tarjetas de "¿Quién entra?", login, logout y el usuario actual."""
+"""Inicio de sesión: tarjetas de "¿Quién entra?", login, logout y el usuario actual.
+
+R.6o (menú del perfil): cambiar la contraseña propia (POST /api/auth/password) y las sesiones
+abiertas (GET /api/auth/sessions, DELETE /api/auth/sessions/{id} y DELETE /api/auth/sessions
+para cerrar todas menos esta).
+"""
 
 import math
 from datetime import UTC, datetime, timedelta
 
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from app.api.setup import MIN_PASSWORD_LENGTH
 from app.auth.deps import current_user
-from app.auth.security import hash_password, verify_password
+from app.auth.security import hash_password, hash_token, verify_password
 from app.auth.sessions import (
     SESSION_COOKIE,
     clear_session_cookie,
     create_session,
     delete_session,
+    session_expired,
     set_session_cookie,
 )
 from app.config import get_settings
 from app.db import get_db
-from app.models import User
+from app.models import User, UserSession
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -77,7 +84,9 @@ def list_users(db: Session = Depends(get_db)) -> list[UserCard]:
 
 
 @router.post("/login")
-def login(body: LoginRequest, response: Response, db: Session = Depends(get_db)) -> Me:
+def login(
+    body: LoginRequest, request: Request, response: Response, db: Session = Depends(get_db)
+) -> Me:
     settings = get_settings()
     now = datetime.now(UTC)
     user = db.scalar(select(User).where(User.username == body.username))
@@ -104,7 +113,8 @@ def login(body: LoginRequest, response: Response, db: Session = Depends(get_db))
     user.failed_attempts = 0
     user.locked_until = None
     db.commit()
-    set_session_cookie(response, create_session(db, user))
+    token = create_session(db, user, request.headers.get("user-agent"))
+    set_session_cookie(response, token)
     return _me(user)
 
 
@@ -123,3 +133,123 @@ def logout(
 @router.get("/me")
 def me(user: User = Depends(current_user)) -> Me:
     return _me(user)
+
+
+# ---------- Menú del perfil (R.6o) ----------
+
+
+class PasswordChange(BaseModel):
+    current_password: str
+    new_password: str
+
+
+@router.post("/password", status_code=status.HTTP_204_NO_CONTENT)
+def change_password(
+    body: PasswordChange,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+    token: str | None = Cookie(default=None, alias=SESSION_COOKIE),
+) -> Response:
+    """Cambia la contraseña propia. Pide la actual (un fallo cuenta como un intento de entrar,
+    con el mismo bloqueo) y cierra las demás sesiones; esta sigue abierta."""
+    settings = get_settings()
+    now = datetime.now(UTC)
+    if user.locked_until is not None and user.locked_until > now:
+        raise _locked_error(user.locked_until, now)
+    if not verify_password(user.password_hash, body.current_password):
+        user.failed_attempts += 1
+        if user.failed_attempts >= settings.login_max_attempts:
+            user.failed_attempts = 0
+            user.locked_until = now + timedelta(minutes=settings.login_lockout_min)
+            db.commit()
+            raise _locked_error(user.locked_until, now)
+        db.commit()
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST, detail="La contraseña actual no es correcta"
+        )
+    if len(body.new_password) < MIN_PASSWORD_LENGTH:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=f"La contraseña nueva tiene que tener al menos {MIN_PASSWORD_LENGTH} caracteres",
+        )
+    user.password_hash = hash_password(body.new_password)
+    user.failed_attempts = 0
+    _close_others(db, user, token)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+class SessionOut(BaseModel):
+    id: int
+    created_at: datetime
+    last_seen_at: datetime
+    user_agent: str | None
+    current: bool
+
+
+def _close_others(db: Session, user: User, token: str | None) -> int:
+    mine = hash_token(token) if token else ""
+    result = db.execute(
+        delete(UserSession).where(UserSession.user_id == user.id, UserSession.token_hash != mine)
+    )
+    return result.rowcount or 0
+
+
+@router.get("/sessions")
+def list_sessions(
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+    token: str | None = Cookie(default=None, alias=SESSION_COOKIE),
+) -> list[SessionOut]:
+    """Las sesiones abiertas del usuario (sin las caducadas), la de ahora primero."""
+    now = datetime.now(UTC)
+    mine = hash_token(token) if token else ""
+    sessions = [
+        s
+        for s in db.scalars(select(UserSession).where(UserSession.user_id == user.id))
+        if not session_expired(s, now)
+    ]
+    sessions.sort(key=lambda s: (s.token_hash != mine, -s.last_seen_at.timestamp()))
+    return [
+        SessionOut(
+            id=s.id,
+            created_at=s.created_at,
+            last_seen_at=s.last_seen_at,
+            user_agent=s.user_agent,
+            current=s.token_hash == mine,
+        )
+        for s in sessions
+    ]
+
+
+@router.delete("/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
+def close_session(
+    session_id: int,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+    token: str | None = Cookie(default=None, alias=SESSION_COOKIE),
+) -> Response:
+    session = db.scalar(
+        select(UserSession).where(UserSession.id == session_id, UserSession.user_id == user.id)
+    )
+    if session is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Sesión no encontrada")
+    if token and session.token_hash == hash_token(token):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, detail="Esta es la sesión de ahora: usa «Cerrar sesión»"
+        )
+    db.delete(session)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.delete("/sessions")
+def close_other_sessions(
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+    token: str | None = Cookie(default=None, alias=SESSION_COOKIE),
+) -> dict[str, int]:
+    """Cierra todas las sesiones del usuario menos esta → {closed}."""
+    closed = _close_others(db, user, token)
+    db.commit()
+    return {"closed": closed}
