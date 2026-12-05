@@ -304,9 +304,29 @@ export function AppShell({
             );
           })}
         </nav>
-        <div className="sidefoot side-text">
-          <strong style={{ color: '#fff' }}>Solo en tu casa</strong>
-          <span>Tus datos no salen de tu servidor.</span>
+        <div className="side-user">
+          <span
+            className="avatar"
+            style={{ width: 36, height: 36, fontSize: 15, background: user.color }}
+            title={side.folded ? user.display_name : undefined}
+            aria-hidden="true"
+          >
+            {user.initial}
+          </span>
+          <strong className="side-text side-user-name">{user.display_name}</strong>
+          <button
+            type="button"
+            className="side-fold"
+            onClick={handleLogout}
+            disabled={leaving}
+            aria-label="Cerrar sesión"
+            title={leaving ? 'Saliendo…' : 'Cerrar sesión'}
+          >
+            <Icon>
+              <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" />
+              <path d="M10 17l-5-5 5-5M5 12h11" />
+            </Icon>
+          </button>
         </div>
         <div
           className="side-grip"
@@ -354,19 +374,6 @@ export function AppShell({
             >
               Importar extracto
             </button>
-            <div className="user-pill">
-              <span
-                className="avatar"
-                style={{ width: 36, height: 36, fontSize: 15, background: user.color }}
-                aria-hidden="true"
-              >
-                {user.initial}
-              </span>
-              <strong style={{ fontSize: 14 }}>{user.display_name}</strong>
-              <button type="button" onClick={handleLogout} disabled={leaving}>
-                {leaving ? 'Saliendo…' : 'Cerrar sesión'}
-              </button>
-            </div>
           </div>
           <button
             type="button"

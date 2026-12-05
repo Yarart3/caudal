@@ -75,6 +75,7 @@ class CashflowOut(BaseModel):
     expense_change: int | None
     history: list[CashflowMonthOut]
     by_category: list[CategorySpendOut]
+    income_by_category: list[CategorySpendOut]
 
 
 def _month(db: Session, user: User, month: str | None) -> date:

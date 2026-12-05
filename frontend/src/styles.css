@@ -434,6 +434,32 @@ p {
   flex-shrink: 0;
 }
 
+/* El usuario y «Cerrar sesión», abajo de la barra (R.6o) */
+.side-user {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0 0 4px;
+  border-top: 1px solid #2f343a;
+  min-width: 0;
+}
+
+.side-user-name {
+  color: #fff;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.side.folded .side-user {
+  flex-direction: column;
+  padding: 10px 0 0;
+}
+
+.side.folded .side-user .side-fold {
+  margin-left: 0;
+}
+
 .side-text {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -552,18 +578,6 @@ p {
   opacity: 0.55;
 }
 
-.sidefoot {
-  margin-top: auto;
-  padding: 12px;
-  border: 1px solid #2f343a;
-  border-radius: 10px;
-  font-size: 13px;
-  color: #c9ccc5;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
 .content {
   padding: 28px 32px 48px;
   display: flex;
@@ -578,27 +592,6 @@ p {
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-}
-
-.user-pill {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 99px;
-  padding: 4px 6px 4px 4px;
-}
-
-.user-pill button {
-  border: 0;
-  background: var(--soft);
-  border-radius: 99px;
-  padding: 8px 12px;
-  min-height: 36px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
 }
 
 .empty {

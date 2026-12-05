@@ -190,6 +190,10 @@ def test_cashflow_with_samples(gerard: TestClient, samples: dict[str, int]) -> N
     # El gasto por categoría suma exactamente el gasto del mes
     total = sum(int(c["amount"].replace(".", "")) for c in data["by_category"])
     assert total == 10732
+    # R.6o: y los ingresos por categoría suman los ingresos del mes (BIZUM 2,00 + 150,00)
+    incomes = sum(int(c["amount"].replace(".", "")) for c in data["income_by_category"])
+    assert incomes == 15200
+    assert data["income_by_category"][0]["amount"] == "150.00"  # de mayor a menor
 
     history = {h["month"]: h for h in data["history"]}
     assert len(history) == 12

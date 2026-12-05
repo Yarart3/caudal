@@ -39,7 +39,7 @@ export const SCREENS: { screen: Screen; title: string; blocks: BlockDef[] }[] = 
       { id: 'balance', label: 'Balance del mes', size: 'kpi', visible: true },
       { id: 'recurrentes', label: 'Pagos recurrentes', size: 'kpi', visible: true },
       { id: 'ingresos-gastos', label: 'Ingresos vs gastos', size: 'two-thirds', visible: true },
-      { id: 'categorias', label: 'Gasto por categoría', size: 'third', visible: true },
+      { id: 'categorias', label: 'Gastos e ingresos por categoría', size: 'third', visible: true },
       { id: 'presupuestos', label: 'Presupuestos del mes', size: 'half', visible: false },
       { id: 'avisos', label: 'Avisos', size: 'half', visible: false },
       { id: 'prevision', label: 'Previsión de gasto', size: 'full', visible: false },

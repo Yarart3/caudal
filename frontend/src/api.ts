@@ -252,6 +252,7 @@ export type Cashflow = {
   expense_change: number | null; // % frente al mes anterior; null si el anterior no tiene gastos
   history: CashflowMonth[];
   by_category: CategorySpend[];
+  income_by_category: CategorySpend[]; // R.6o: los ingresos, en positivo
 };
 
 export type BudgetStatus = 'ok' | 'near' | 'over';

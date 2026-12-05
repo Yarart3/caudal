@@ -1,5 +1,5 @@
-import { useCallback, type ReactNode } from 'react';
-import { api } from '../api';
+import { useCallback, useState, type ReactNode } from 'react';
+import { api, type Cashflow } from '../api';
 import { useDashboard } from '../hooks/useDashboard';
 import { addMonths, formatEur, formatSigned, monthName } from '../format';
 import { Blocks } from './Blocks';
@@ -8,6 +8,8 @@ import { Kpi } from './Kpi';
 import { RecurringCard } from './RecurringCard';
 import { MonthSelect } from './MonthSelect';
 import { Eye, Money, MoneyScope } from './MoneyScope';
+
+const SIDE_STORAGE = 'caudal.categories.side';
 
 /**
  * Movimientos: el mes y todas las tarjetas, en el orden de Ajustes → Pantallas (R.6m). Las
@@ -77,40 +79,77 @@ export function MovementsSummary({
           ),
           recurrentes: <RecurringCard month={data.month} accountId={accountId} />,
           'ingresos-gastos': <IncomeExpenseChart history={data.history} />,
-          categorias: (
-            <MoneyScope id="gasto-por-categoria">
-              <div className="card panel">
-                <h2 className="with-eye">
-                  Gasto por categoría <Eye />
-                </h2>
-                {data.by_category.length === 0 ? (
-                  <p className="muted">Sin gastos en {monthName(data.month)}.</p>
-                ) : (
-                  <Donut
-                    label="Gasto por categoría"
-                    slices={data.by_category.map((c) => ({
-                      label: c.name,
-                      amount: c.amount,
-                      color: c.color,
-                    }))}
-                    center={
-                      <>
-                        <span className="muted" style={{ fontSize: 12 }}>
-                          Total
-                        </span>
-                        <span className="num" style={{ fontWeight: 700, fontSize: 18 }}>
-                          <Money>{() => formatEur(data.expense)}</Money>
-                        </span>
-                      </>
-                    }
-                  />
-                )}
-              </div>
-            </MoneyScope>
-          ),
+          categorias: <CategoryCard data={data} />,
           ...others,
         }}
       />
     </>
+  );
+}
+
+/**
+ * «Por categoría» (R.6o): el donut de los gastos o de los ingresos del mes, con un selector.
+ * Lo elegido se recuerda en este navegador.
+ */
+function CategoryCard({ data }: { data: Cashflow }) {
+  const [side, setSide] = useState<'expense' | 'income'>(() =>
+    localStorage.getItem(SIDE_STORAGE) === 'income' ? 'income' : 'expense',
+  );
+  function choose(next: 'expense' | 'income') {
+    setSide(next);
+    if (next === 'income') localStorage.setItem(SIDE_STORAGE, 'income');
+    else localStorage.removeItem(SIDE_STORAGE);
+  }
+  const expense = side === 'expense';
+  const slices = expense ? data.by_category : data.income_by_category;
+  const title = expense ? 'Gasto por categoría' : 'Ingresos por categoría';
+  return (
+    <MoneyScope id="gasto-por-categoria">
+      <div className="card panel">
+        <div className="between">
+          <h2 className="with-eye">
+            {title} <Eye />
+          </h2>
+          <div className="seg" role="group" aria-label="Gastos o ingresos">
+            <button
+              type="button"
+              className={expense ? 'on' : undefined}
+              aria-pressed={expense}
+              onClick={() => choose('expense')}
+            >
+              Gastos
+            </button>
+            <button
+              type="button"
+              className={expense ? undefined : 'on'}
+              aria-pressed={!expense}
+              onClick={() => choose('income')}
+            >
+              Ingresos
+            </button>
+          </div>
+        </div>
+        {slices.length === 0 ? (
+          <p className="muted">
+            Sin {expense ? 'gastos' : 'ingresos'} en {monthName(data.month)}.
+          </p>
+        ) : (
+          <Donut
+            label={title}
+            slices={slices.map((c) => ({ label: c.name, amount: c.amount, color: c.color }))}
+            center={
+              <>
+                <span className="muted" style={{ fontSize: 12 }}>
+                  Total
+                </span>
+                <span className="num" style={{ fontWeight: 700, fontSize: 18 }}>
+                  <Money>{() => formatEur(expense ? data.expense : data.income)}</Money>
+                </span>
+              </>
+            }
+          />
+        )}
+      </div>
+    </MoneyScope>
   );
 }

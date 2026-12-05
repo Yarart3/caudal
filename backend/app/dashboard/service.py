@@ -308,6 +308,7 @@ class Cashflow:
     expense_change: int | None  # % respecto al mes anterior; None si el anterior es 0
     history: list[CashflowMonth]
     by_category: list[CategorySpend]
+    income_by_category: list[CategorySpend]  # R.6o: los ingresos, en positivo
 
 
 UNCATEGORIZED = ("Sin categoría", "#8A9099")
@@ -316,6 +317,41 @@ UNCATEGORIZED = ("Sin categoría", "#8A9099")
 def _only(account_id: int | None) -> list:
     """Filtro de una sola cuenta (R.6k), o ninguno."""
     return [] if account_id is None else [Transaction.account_id == account_id]
+
+
+def _by_category(
+    db: Session, user_id: int, first_day: date, account_id: int | None, *, expense: bool
+) -> list[CategorySpend]:
+    """Gastos (o ingresos, R.6o) del mes por categoría, en positivo, sin internas. Una
+    devolución (+) cuenta en los ingresos con su categoría de gasto (DISENO 9.1)."""
+    sign = -1 if expense else 1
+    rows = db.execute(
+        select(Category.id, Category.name, Category.color, func.sum(sign * Transaction.amount))
+        .select_from(Transaction)
+        .join(Account, Account.id == Transaction.account_id)
+        .outerjoin(Category, Category.id == Transaction.category_id)
+        .where(
+            Account.user_id == user_id,
+            Transaction.is_internal_transfer.is_(False),
+            Transaction.amount < 0 if expense else Transaction.amount > 0,
+            Transaction.date >= first_day,
+            Transaction.date <= month_end(first_day),
+            *_only(account_id),
+        )
+        .group_by(Category.id, Category.name, Category.color)
+    ).all()
+    return sorted(
+        (
+            CategorySpend(
+                category_id=cat_id,
+                name=name if cat_id is not None else UNCATEGORIZED[0],
+                color=(color or UNCATEGORIZED[1]) if cat_id is not None else UNCATEGORIZED[1],
+                amount=_money(total),
+            )
+            for cat_id, name, color, total in rows
+        ),
+        key=lambda c: (-c.amount, c.name),
+    )
 
 
 def cashflow(db: Session, user_id: int, first_day: date, account_id: int | None = None) -> Cashflow:
@@ -329,33 +365,8 @@ def cashflow(db: Session, user_id: int, first_day: date, account_id: int | None 
     ]
     current, previous = history[-1], history[-2]
 
-    rows = db.execute(
-        select(Category.id, Category.name, Category.color, func.sum(-Transaction.amount))
-        .select_from(Transaction)
-        .join(Account, Account.id == Transaction.account_id)
-        .outerjoin(Category, Category.id == Transaction.category_id)
-        .where(
-            Account.user_id == user_id,
-            Transaction.is_internal_transfer.is_(False),
-            Transaction.amount < 0,
-            Transaction.date >= first_day,
-            Transaction.date <= month_end(first_day),
-            *_only(account_id),
-        )
-        .group_by(Category.id, Category.name, Category.color)
-    ).all()
-    by_category = sorted(
-        (
-            CategorySpend(
-                category_id=cat_id,
-                name=name if cat_id is not None else UNCATEGORIZED[0],
-                color=(color or UNCATEGORIZED[1]) if cat_id is not None else UNCATEGORIZED[1],
-                amount=_money(total),
-            )
-            for cat_id, name, color, total in rows
-        ),
-        key=lambda c: (-c.amount, c.name),
-    )
+    by_category = _by_category(db, user_id, first_day, account_id, expense=True)
+    income_by_category = _by_category(db, user_id, first_day, account_id, expense=False)
 
     accounts = [a for a in _accounts(db, user_id) if account_id in (None, a.id)]
     series = _series(db, user_id)
@@ -385,4 +396,5 @@ def cashflow(db: Session, user_id: int, first_day: date, account_id: int | None 
         expense_change=_percent(current.expense - previous.expense, previous.expense),
         history=history,
         by_category=by_category,
+        income_by_category=income_by_category,
     )
