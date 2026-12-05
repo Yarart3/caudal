@@ -1375,6 +1375,31 @@ button.tag {
   gap: 8px;
 }
 
+/* Evolución del patrimonio con barra para deslizar (R.6o) */
+.bars-scroll {
+  padding-bottom: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--muted) var(--soft);
+}
+
+.bars-scroll .bar-col {
+  flex: 0 0 44px;
+}
+
+.bars-scroll::-webkit-scrollbar {
+  height: 6px;
+}
+
+.bars-scroll::-webkit-scrollbar-track {
+  background: var(--soft);
+  border-radius: 3px;
+}
+
+.bars-scroll::-webkit-scrollbar-thumb {
+  background: var(--muted);
+  border-radius: 3px;
+}
+
 .bar-pair {
   display: flex;
   align-items: flex-end;

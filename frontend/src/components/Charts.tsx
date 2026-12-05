@@ -1,4 +1,4 @@
-import { useState, type PointerEvent, type ReactNode } from 'react';
+import { useCallback, useState, type PointerEvent, type ReactNode } from 'react';
 import type { AccountBalance, CashflowMonth, NetWorthMonth } from '../api';
 import { formatEur, formatMonth, formatMonthShort, formatSigned } from '../format';
 import { useMoneyHidden } from '../privacy';
@@ -142,6 +142,14 @@ export function NetWorthChart(props: { history: NetWorthMonth[] }) {
 /** Evolución del patrimonio, 12 meses: barras apiladas inversiones + liquidez. */
 function NetWorthChartBody({ history }: { history: NetWorthMonth[] }) {
   useMoneyHidden();
+  // Al pintarse (o cambiar de mes o de banco), deslizada hasta el final: el mes elegido
+  const lastMonth = history[history.length - 1]?.month;
+  const scrollToEnd = useCallback(
+    (node: HTMLDivElement | null) => {
+      if (node && lastMonth) node.scrollLeft = node.scrollWidth;
+    },
+    [lastMonth],
+  );
   const totals = history.map((m) => toNumber(m.investments) + toNumber(m.liquidity));
   const max = Math.max(...totals, 0);
   const last = history.length - 1;
@@ -158,8 +166,10 @@ function NetWorthChartBody({ history }: { history: NetWorthMonth[] }) {
           ]}
         />
       </div>
+      {/* Con barra para deslizar (R.6o): cabe en un tercio de la fila y empieza en el último mes */}
       <div
-        className="bars"
+        ref={scrollToEnd}
+        className="bars bars-scroll"
         style={{ gap: 8 }}
         role="img"
         aria-label="Patrimonio a final de cada uno de los últimos 12 meses"
