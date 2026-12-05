@@ -1403,6 +1403,19 @@ button.tag {
 
 .donut-legend li {
   gap: 8px;
+  border-radius: 6px;
+  padding: 2px 4px;
+  margin: -2px -4px;
+}
+
+/* La porción que se está mirando (R.6o) */
+.donut-legend li.on {
+  background: var(--soft);
+}
+
+.donut {
+  cursor: default;
+  touch-action: manipulation;
 }
 
 .dot {

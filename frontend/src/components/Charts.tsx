@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type PointerEvent, type ReactNode } from 'react';
 import type { AccountBalance, CashflowMonth, NetWorthMonth } from '../api';
 import { formatEur, formatMonth, formatMonthShort, formatSigned } from '../format';
 import { useMoneyHidden } from '../privacy';
@@ -197,7 +197,11 @@ function NetWorthChartBody({ history }: { history: NetWorthMonth[] }) {
 
 export type Slice = { label: string; amount: string; color: string };
 
-/** Donut con su leyenda y el porcentaje de cada porción. `center` va dentro del círculo. */
+/**
+ * Donut con su leyenda: el dinero y el porcentaje de cada porción (R.6o). `center` va dentro del
+ * círculo; al pasar el ratón (o tocar) una porción o su línea de la leyenda, el centro enseña esa
+ * porción.
+ */
 export function Donut({
   slices,
   label,
@@ -210,22 +214,43 @@ export function Donut({
   center?: ReactNode;
 }) {
   useMoneyHidden();
+  const [active, setActive] = useState<number | null>(null);
   const values = slices.map((s) => toNumber(s.amount));
   const total = values.reduce((a, b) => a + b, 0);
+  const percent = (i: number) => (total > 0 ? Math.round((values[i] / total) * 100) : 0);
+  // Dónde empieza y acaba cada porción, en % de la vuelta (desde arriba, en el sentido del reloj)
+  const bounds: [number, number][] = [];
   let start = 0;
   const stops = slices.map((s, i) => {
     const end = start + (total > 0 ? (values[i] / total) * 100 : 0);
+    bounds.push([start, end]);
     const stop = `${s.color} ${start.toFixed(2)}% ${end.toFixed(2)}%`;
     start = end;
     return stop;
   });
   const inner = Math.round(size * 0.62);
+
+  function onPointer(event: PointerEvent<HTMLDivElement>) {
+    const box = event.currentTarget.getBoundingClientRect();
+    const dx = event.clientX - (box.left + box.width / 2);
+    const dy = event.clientY - (box.top + box.height / 2);
+    const radius = Math.hypot(dx, dy);
+    if (radius < inner / 2 || radius > box.width / 2) return setActive(null); // en el hueco
+    const turn = (((Math.atan2(dx, -dy) * 180) / Math.PI + 360) % 360) / 3.6;
+    const found = bounds.findIndex(([from, to]) => turn >= from && turn < to);
+    setActive(found >= 0 ? found : null);
+  }
+
+  const shown = active !== null ? slices[active] : null;
   return (
     <div className="row" style={{ flexWrap: 'wrap', gap: 20 }}>
       <div
         className="donut"
         role="img"
         aria-label={label}
+        onPointerMove={onPointer}
+        onPointerDown={onPointer}
+        onPointerLeave={() => setActive(null)}
         style={{
           width: size,
           height: size,
@@ -233,16 +258,39 @@ export function Donut({
         }}
       >
         <div className="donut-in" style={{ width: inner, height: inner }}>
-          {center}
+          {shown && active !== null ? (
+            <>
+              <span
+                className="muted"
+                style={{ fontSize: 12, textAlign: 'center', maxWidth: inner - 16 }}
+              >
+                {shown.label}
+              </span>
+              <span className="num" style={{ fontWeight: 700, fontSize: 16 }}>
+                {formatEur(shown.amount)}
+              </span>
+              <span className="muted tnum" style={{ fontSize: 12 }}>
+                {percent(active)} %
+              </span>
+            </>
+          ) : (
+            center
+          )}
         </div>
       </div>
       <ul className="donut-legend">
         {slices.map((s, i) => (
-          <li key={s.label} className="row" title={formatEur(s.amount)}>
+          <li
+            key={s.label}
+            className={i === active ? 'row on' : 'row'}
+            onPointerEnter={() => setActive(i)}
+            onPointerLeave={() => setActive(null)}
+          >
             <span className="dot" style={{ background: s.color }} />
             <span style={{ flex: 1 }}>{s.label}</span>
-            <span className="muted tnum">
-              {total > 0 ? `${Math.round((values[i] / total) * 100)} %` : '—'}
+            <span className="tnum" style={{ whiteSpace: 'nowrap' }}>
+              {formatEur(s.amount)}{' '}
+              <span className="muted">· {total > 0 ? `${percent(i)} %` : '—'}</span>
             </span>
           </li>
         ))}
