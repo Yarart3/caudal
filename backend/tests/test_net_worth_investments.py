@@ -174,3 +174,35 @@ def test_net_worth_api_and_goal_include_investments(login):
     padres = login("padres").get("/api/dashboard/net-worth?month=2025-06").json()
     assert (padres["investments"], padres["net_worth"]) == ("0.00", "0.00")
     assert padres["investments_by_kind"] == {}
+
+
+def test_net_worth_of_one_account(db):
+    """R.6o: Patrimonio por banco. Trade Republic sola, a 30-6: 10 × 12 = 120 invertidos, que
+    costaron 110; Scalable sola tiene su mitad, y el plan, lo suyo."""
+    p = portfolio(db)
+    tr = net_worth(db, p["me"].id, date(2025, 6, 1), p["tr"].id)
+    assert [a.name for a in tr.accounts] == ["Trade Republic"]
+    assert (tr.investments, tr.investments_gain, tr.net_worth) == (
+        D("120.00"),
+        D("10.00"),
+        D("120.00"),
+    )
+    assert tr.investments_by_kind == {"etf": D("120.00")}
+    history = {m.month: m.investments for m in tr.history}
+    assert (history["2025-04"], history["2025-05"]) == (D("0"), D("100.00"))  # 10 × 10 en mayo
+    plan = net_worth(db, p["me"].id, date(2025, 6, 1), p["plan"].id)
+    assert plan.investments_by_kind == {"pension": D("520.00")}
+    assert plan.investments_gain == D("20.00")
+
+
+def test_net_worth_api_by_account_and_isolation(login):
+    client = login("gerard")
+    with SessionLocal() as db:
+        p = portfolio(db)
+        scalable_id = p["scalable"].id
+    data = client.get(f"/api/dashboard/net-worth?month=2025-06&account_id={scalable_id}").json()
+    assert (data["investments"], data["net_worth"]) == ("120.00", "120.00")
+    assert [a["id"] for a in data["accounts"]] == [scalable_id]
+    padres = login("padres")
+    res = padres.get(f"/api/dashboard/net-worth?month=2025-06&account_id={scalable_id}")
+    assert res.status_code == 404

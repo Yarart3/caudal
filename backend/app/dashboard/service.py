@@ -226,8 +226,12 @@ class NetWorth:
     history: list[NetWorthMonth]
 
 
-def net_worth(db: Session, user_id: int, first_day: date) -> NetWorth:
-    accounts = _accounts(db, user_id)
+def net_worth(
+    db: Session, user_id: int, first_day: date, account_id: int | None = None
+) -> NetWorth:
+    """Con `account_id` (R.6o, Patrimonio por banco), solo esa cuenta: su liquidez, lo que hay
+    invertido en ella, su ahorro y su evolución. Ya se ha comprobado que es del usuario."""
+    accounts = [a for a in _accounts(db, user_id) if account_id in (None, a.id)]
     series = _series(db, user_id)
     empty = _Series()
     end = month_end(first_day)
@@ -235,6 +239,17 @@ def net_worth(db: Session, user_id: int, first_day: date) -> NetWorth:
     investments = InvestmentHistory(db, user_id)
     holdings = investments.at(min(end, today))
     interests = _interests(db, accounts, series, today)
+    if account_id is None:
+        invested_value, invested_cost = holdings.value, holdings.cost
+        invested_by_kind = holdings.by_kind
+    else:
+        invested_value = holdings.by_account.get(account_id, ZERO)
+        invested_cost = holdings.cost_by_account.get(account_id, ZERO)
+        invested_by_kind = holdings.kind_by_account.get(account_id, {})
+
+    def invested_at(day: date) -> Decimal:
+        at = investments.at(day)
+        return at.value if account_id is None else at.by_account.get(account_id, ZERO)
 
     def with_interest(a: Account, day: date) -> Decimal:
         return _balance(a, series.get(a.id, empty), day) + interests.get(a.id, NO_INTEREST).at(day)
@@ -260,22 +275,22 @@ def net_worth(db: Session, user_id: int, first_day: date) -> NetWorth:
     for month in last_months(first_day, HISTORY_MONTHS):
         month_last = month_end(month)
         total = sum((with_interest(a, month_last) for a in accounts), ZERO)
-        invested = investments.at(min(month_last, today)).value if month <= today else ZERO
+        invested = invested_at(min(month_last, today)) if month <= today else ZERO
         history.append(NetWorthMonth(month_key(month), _money(total), invested))
 
-    flows = _income_expense_by_month(db, user_id, first_day, first_day)
+    flows = _income_expense_by_month(db, user_id, first_day, first_day, account_id)
     income, expense = flows.get(month_key(first_day), (ZERO, ZERO))
     return NetWorth(
         month=month_key(first_day),
-        net_worth=_money(liquidity + holdings.value),
+        net_worth=_money(liquidity + invested_value),
         liquidity=_money(liquidity),
-        investments=holdings.value,
-        investments_gain=holdings.value - holdings.cost,
+        investments=invested_value,
+        investments_gain=invested_value - invested_cost,
         savings=_money(income - expense),
         savings_rate=_percent(income - expense, income),
         accounts=balances,
         by_type={k: _money(v) for k, v in by_type.items()},
-        investments_by_kind=holdings.by_kind,
+        investments_by_kind=invested_by_kind,
         history=history,
     )
 

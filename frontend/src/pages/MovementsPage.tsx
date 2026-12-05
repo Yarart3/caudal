@@ -23,6 +23,8 @@ import { useLookups } from '../hooks/useLookups';
 import { useMonthParam } from '../hooks/useMonthParam';
 import { Eye, Money, MoneyScope } from '../components/MoneyScope';
 import { MoneyScopeSuffix } from '../privacy';
+import { BankTabs } from '../components/BankTabs';
+import { useBank } from '../hooks/useBank';
 import { FoldTitle } from '../components/FoldTitle';
 import { useFold } from '../hooks/useFold';
 
@@ -54,27 +56,6 @@ type Loaded = { key: string; items: Transaction[]; total: number };
 /** null = cerrado · 'new' = alta · Transaction = edición */
 type Editing = null | 'new' | Transaction;
 
-const BANK_STORAGE = 'caudal.movements.bank';
-
-/** El banco elegido arriba en Movimientos se recuerda en este navegador (R.6k). */
-function loadBank(): number | null {
-  try {
-    const id = Number(localStorage.getItem(BANK_STORAGE));
-    return Number.isInteger(id) && id > 0 ? id : null;
-  } catch {
-    return null;
-  }
-}
-
-function saveBank(id: number | null) {
-  try {
-    if (id === null) localStorage.removeItem(BANK_STORAGE);
-    else localStorage.setItem(BANK_STORAGE, String(id));
-  } catch {
-    // sin almacenamiento: se olvida al recargar
-  }
-}
-
 /**
  * Pestaña Movimientos (DISENO 3.2): indicadores y gráficos del mes (MovementsSummary) y tabla
  * con buscador y filtros, alta, edición y borrado.
@@ -85,15 +66,9 @@ export function MovementsPage() {
   const { lookups, error: lookupError } = useLookups();
   const [tableOpen, toggleTable] = useFold('movements');
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
-  const [chosen, setChosen] = useState<number | null>(loadBank);
   // Bancos de las pestañas de arriba (R.6k): las cuentas con dinero, no las de solo inversión
   const banks = lookups?.accounts.filter((a) => a.kind !== 'investment') ?? [];
-  // Si el banco recordado ya no existe, «Todo»
-  const account = banks.some((a) => a.id === chosen) ? chosen : null;
-  function chooseBank(id: number | null) {
-    setChosen(id);
-    saveBank(id);
-  }
+  const [account, chooseBank] = useBank('caudal.movements.bank', banks);
   const q = useDebounced(filters.q.trim(), 300);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -214,21 +189,7 @@ export function MovementsPage() {
         </div>
       )}
 
-      {banks.length > 1 && (
-        <div className="seg bank-tabs" role="group" aria-label="Banco">
-          {[{ id: null, name: 'Todo' }, ...banks].map((b) => (
-            <button
-              key={b.id ?? 'todo'}
-              type="button"
-              className={account === b.id ? 'on' : undefined}
-              aria-pressed={account === b.id}
-              onClick={() => chooseBank(b.id)}
-            >
-              {b.name}
-            </button>
-          ))}
-        </div>
-      )}
+      <BankTabs banks={banks} value={account} onChange={chooseBank} />
       {/* Cada banco recuerda sus ojos (R.6o): ocultar en «Todo» no oculta en imagin */}
       <MoneyScopeSuffix.Provider value={account === null ? '' : `@${account}`}>
         <MovementsSummary

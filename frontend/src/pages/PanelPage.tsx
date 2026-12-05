@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import { useNavigate } from 'react-router';
 import { api, type NetWorth, type ProductKind } from '../api';
 import { AppShell } from '../AppShell';
@@ -10,16 +11,24 @@ import { MonthSelect } from '../components/MonthSelect';
 import { formatEurRounded, formatSignedRounded, monthName } from '../format';
 import { useDashboard } from '../hooks/useDashboard';
 import { useMonthParam } from '../hooks/useMonthParam';
+import { useLookups } from '../hooks/useLookups';
+import { useBank } from '../hooks/useBank';
+import { BankTabs } from '../components/BankTabs';
+import { MoneyScopeSuffix } from '../privacy';
 import { Eye, MoneyScope } from '../components/MoneyScope';
-
-const loadNetWorth = (month?: string) => api.netWorth(month);
 
 /** Pestaña Patrimonio (DISENO 3.1): liquidez de cada cuenta e inversiones (Fase 3, parte 3.6). */
 export function PanelPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [month, setMonth] = useMonthParam();
-  const { data, error } = useDashboard(loadNetWorth, month);
+  // Pestañas de banco (R.6o), como en Movimientos, pero con todas las cuentas (también las de
+  // inversión). El objetivo es del patrimonio entero: solo sale en «Todo».
+  const { lookups } = useLookups();
+  const banks = lookups?.accounts ?? [];
+  const [account, chooseBank] = useBank('caudal.patrimonio.bank', banks);
+  const load = useCallback((m?: string) => api.netWorth(m, account), [account]);
+  const { data, error } = useDashboard(load, month);
 
   return (
     <AppShell title="Patrimonio" current="Patrimonio" printable>
@@ -55,63 +64,68 @@ export function PanelPage() {
 
       {data && data.accounts.length > 0 && (
         <>
+          <BankTabs banks={banks} value={account} onChange={chooseBank} />
           <MonthSelect month={data.month} onChange={setMonth} />
-          <Blocks
-            screen="patrimonio"
-            blocks={{
-              neto: (
-                <Kpi
-                  label="Patrimonio neto"
-                  value={() => formatEurRounded(data.net_worth)}
-                  hint="Todo lo que tienes, sumado"
-                />
-              ),
-              liquidez: (
-                <Kpi
-                  label="Liquidez"
-                  value={() => formatEurRounded(data.liquidity)}
-                  hint={liquidityHint(data)}
-                  color="var(--good)"
-                />
-              ),
-              inversiones: (
-                <Kpi
-                  label="Inversiones"
-                  value={() => formatEurRounded(data.investments)}
-                  hint={() =>
-                    Number(data.investments) > 0
-                      ? `${formatSignedRounded(data.investments_gain)} de plusvalía`
-                      : 'Sin inversiones todavía'
-                  }
-                  color="var(--info)"
-                />
-              ),
-              ahorro: (
-                <Kpi
-                  label="Ahorro este mes"
-                  value={() => formatSignedRounded(data.savings)}
-                  hint={
-                    `Ingresos − gastos de ${monthName(data.month)}` +
-                    (data.savings_rate === null ? '' : ` · ${data.savings_rate} % de lo que entró`)
-                  }
-                  color={Number(data.savings) >= 0 ? 'var(--good)' : 'var(--bad)'}
-                />
-              ),
-              evolucion: <NetWorthChart history={data.history} />,
-              entidades: <EntityBars accounts={data.accounts} />,
-              reparto: (
-                <MoneyScope id="reparto-por-tipo">
-                  <div className="card panel">
-                    <h2 className="with-eye">
-                      Reparto por tipo <Eye />
-                    </h2>
-                    <TypeDonut data={data} />
-                  </div>
-                </MoneyScope>
-              ),
-              objetivo: <GoalCard month={month} />,
-            }}
-          />
+          <MoneyScopeSuffix.Provider value={account === null ? '' : `@${account}`}>
+            <Blocks
+              screen="patrimonio"
+              blocks={{
+                neto: (
+                  <Kpi
+                    label="Patrimonio neto"
+                    value={() => formatEurRounded(data.net_worth)}
+                    hint="Todo lo que tienes, sumado"
+                  />
+                ),
+                liquidez: (
+                  <Kpi
+                    label="Liquidez"
+                    value={() => formatEurRounded(data.liquidity)}
+                    hint={liquidityHint(data)}
+                    color="var(--good)"
+                  />
+                ),
+                inversiones: (
+                  <Kpi
+                    label="Inversiones"
+                    value={() => formatEurRounded(data.investments)}
+                    hint={() =>
+                      Number(data.investments) > 0
+                        ? `${formatSignedRounded(data.investments_gain)} de plusvalía`
+                        : 'Sin inversiones todavía'
+                    }
+                    color="var(--info)"
+                  />
+                ),
+                ahorro: (
+                  <Kpi
+                    label="Ahorro este mes"
+                    value={() => formatSignedRounded(data.savings)}
+                    hint={
+                      `Ingresos − gastos de ${monthName(data.month)}` +
+                      (data.savings_rate === null
+                        ? ''
+                        : ` · ${data.savings_rate} % de lo que entró`)
+                    }
+                    color={Number(data.savings) >= 0 ? 'var(--good)' : 'var(--bad)'}
+                  />
+                ),
+                evolucion: <NetWorthChart history={data.history} />,
+                entidades: <EntityBars accounts={data.accounts} />,
+                reparto: (
+                  <MoneyScope id="reparto-por-tipo">
+                    <div className="card panel">
+                      <h2 className="with-eye">
+                        Reparto por tipo <Eye />
+                      </h2>
+                      <TypeDonut data={data} />
+                    </div>
+                  </MoneyScope>
+                ),
+                objetivo: account === null ? <GoalCard month={month} /> : null,
+              }}
+            />
+          </MoneyScopeSuffix.Provider>
         </>
       )}
     </AppShell>
@@ -119,6 +133,9 @@ export function PanelPage() {
 }
 
 function liquidityHint(data: NetWorth): string {
+  if (data.accounts.length === 1) {
+    return data.accounts[0].kind === 'investment' ? 'Efectivo de la cuenta' : 'Dinero disponible';
+  }
   const count = data.accounts.filter((a) => a.kind !== 'investment').length;
   return `${count} ${count === 1 ? 'cuenta' : 'cuentas'} con dinero disponible`;
 }

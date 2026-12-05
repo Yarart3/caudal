@@ -87,11 +87,18 @@ def _month(db: Session, user: User, month: str | None) -> date:
 
 @router.get("/net-worth")
 def get_net_worth(
-    month: str | None = None, user: User = Depends(current_user), db: Session = Depends(get_db)
+    month: str | None = None,
+    account_id: int | None = None,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
 ) -> NetWorthOut:
     """Pestaña Patrimonio: indicadores, saldo e invertido de cada cuenta, reparto y evolución a
-    12 meses. Las inversiones se valoran al final del mes (o hoy, si no ha acabado)."""
-    return NetWorthOut(**asdict(service.net_worth(db, user.id, _month(db, user, month))))
+    12 meses. Las inversiones se valoran al final del mes (o hoy, si no ha acabado). Con
+    `account_id` (R.6o), solo esa cuenta (404 si no es suya)."""
+    if account_id is not None:
+        get_own_account(db, user, account_id)
+    first_day = _month(db, user, month)
+    return NetWorthOut(**asdict(service.net_worth(db, user.id, first_day, account_id)))
 
 
 @router.get("/cashflow")

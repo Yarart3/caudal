@@ -341,6 +341,9 @@ class Holdings:
     cost: Decimal
     by_account: dict[int, Decimal]  # id de la cuenta → valor
     by_kind: dict[str, Decimal]  # tipo de producto (etf, crypto…) → valor
+    # R.6o (Patrimonio por banco): lo que costó y el reparto por tipo de cada cuenta
+    cost_by_account: dict[int, Decimal] = field(default_factory=dict)
+    kind_by_account: dict[int, dict[str, Decimal]] = field(default_factory=dict)
 
 
 class InvestmentHistory:
@@ -372,12 +375,16 @@ class InvestmentHistory:
 
     def at(self, day: date) -> Holdings:
         books: dict[int, Fifo] = defaultdict(Fifo)
+        # FIFO de cada producto en cada cuenta (R.6o): lo que costó lo de esa cuenta, como en
+        # el broker (el global es por producto y puede repartir los lotes de otra manera)
+        account_books: dict[tuple[int, int], Fifo] = defaultdict(Fifo)
         held: dict[int, dict[int, Decimal]] = defaultdict(lambda: defaultdict(Decimal))
         for op in self.ops:
             if op.date > day:
                 break
             product_id, account_id = self.where[op.id]
             apply(books[product_id], op)
+            apply(account_books[(product_id, account_id)], op)
             if op.kind == "buy":
                 held[product_id][account_id] += op.shares
             elif op.kind == "sell":
@@ -386,6 +393,8 @@ class InvestmentHistory:
         value = cost = ZERO
         by_account: dict[int, Decimal] = defaultdict(Decimal)
         by_kind: dict[str, Decimal] = defaultdict(Decimal)
+        cost_by_account: dict[int, Decimal] = defaultdict(Decimal)
+        kind_by_account: dict[int, dict[str, Decimal]] = defaultdict(lambda: defaultdict(Decimal))
         for product_id, book in books.items():
             if book.shares <= 0 or self.market is None:
                 continue
@@ -397,10 +406,18 @@ class InvestmentHistory:
             by_kind[product.kind] += worth
             for account_id, shares in held[product_id].items():
                 if shares > 0:
-                    by_account[account_id] += worth * shares / book.shares
+                    share = shares / book.shares
+                    by_account[account_id] += worth * share
+                    cost_by_account[account_id] += account_books[(product_id, account_id)].cost
+                    kind_by_account[account_id][product.kind] += worth * share
         return Holdings(
             value=cents(value),
             cost=cents(cost),
             by_account={k: cents(v) for k, v in by_account.items()},
             by_kind={k: cents(v) for k, v in sorted(by_kind.items()) if v > 0},
+            cost_by_account={k: cents(v) for k, v in cost_by_account.items()},
+            kind_by_account={
+                a: {k: cents(v) for k, v in sorted(kinds.items()) if v > 0}
+                for a, kinds in kind_by_account.items()
+            },
         )

@@ -27,7 +27,7 @@ export const SCREENS: { screen: Screen; title: string; blocks: BlockDef[] }[] = 
       { id: 'evolucion', label: 'Evolución del patrimonio', size: 'two-thirds', visible: true },
       { id: 'entidades', label: 'Patrimonio por entidad', size: 'third', visible: true },
       { id: 'reparto', label: 'Reparto por tipo', size: 'half', visible: true },
-      { id: 'objetivo', label: 'Objetivo de patrimonio', size: 'half', visible: true },
+      { id: 'objetivo', label: 'Objetivo de patrimonio', size: 'half', visible: false },
     ],
   },
   {
