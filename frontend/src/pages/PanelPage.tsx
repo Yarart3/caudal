@@ -8,7 +8,7 @@ import { GoalCard } from '../components/GoalCard';
 import { Blocks } from '../components/Blocks';
 import { Kpi } from '../components/Kpi';
 import { MonthSelect } from '../components/MonthSelect';
-import { formatEurRounded, formatSignedRounded, monthName } from '../format';
+import { formatEur, formatSigned, monthName } from '../format';
 import { useDashboard } from '../hooks/useDashboard';
 import { useMonthParam } from '../hooks/useMonthParam';
 import { useLookups } from '../hooks/useLookups';
@@ -73,14 +73,14 @@ export function PanelPage() {
                 neto: (
                   <Kpi
                     label="Patrimonio neto"
-                    value={() => formatEurRounded(data.net_worth)}
+                    value={() => formatEur(data.net_worth)}
                     hint="Todo lo que tienes, sumado"
                   />
                 ),
                 liquidez: (
                   <Kpi
                     label="Liquidez"
-                    value={() => formatEurRounded(data.liquidity)}
+                    value={() => formatEur(data.liquidity)}
                     hint={liquidityHint(data)}
                     color="var(--good)"
                   />
@@ -88,10 +88,10 @@ export function PanelPage() {
                 inversiones: (
                   <Kpi
                     label="Inversiones"
-                    value={() => formatEurRounded(data.investments)}
+                    value={() => formatEur(data.investments)}
                     hint={() =>
                       Number(data.investments) > 0
-                        ? `${formatSignedRounded(data.investments_gain)} de plusvalía`
+                        ? `${formatSigned(data.investments_gain)} de plusvalía`
                         : 'Sin inversiones todavía'
                     }
                     color="var(--info)"
@@ -100,7 +100,7 @@ export function PanelPage() {
                 ahorro: (
                   <Kpi
                     label="Ahorro este mes"
-                    value={() => formatSignedRounded(data.savings)}
+                    value={() => formatSigned(data.savings)}
                     hint={
                       `Ingresos − gastos de ${monthName(data.month)}` +
                       (data.savings_rate === null

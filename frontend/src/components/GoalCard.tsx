@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api, errorMessage, type Goal } from '../api';
 import { notifyDataChanged } from '../events';
-import { formatEurRounded, parseEsAmount, toEsAmount } from '../format';
+import { formatEur, formatEurRounded, parseEsAmount, toEsAmount } from '../format';
 import { useDashboard } from '../hooks/useDashboard';
 import { Modal } from './Modal';
 import { useMoneyHidden } from '../privacy';
@@ -85,7 +85,7 @@ function GoalCardBody({ month }: { month?: string }) {
           <span style={{ fontSize: 14 }}>
             {data.percent} % conseguido
             {data.remaining !== null && Number(data.remaining) > 0
-              ? ` · faltan ${formatEurRounded(data.remaining)}`
+              ? ` · faltan ${formatEur(data.remaining)}`
               : ' · ¡objetivo alcanzado!'}
           </span>
           {data.next_milestones.length > 0 && (
